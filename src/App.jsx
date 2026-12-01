@@ -19,7 +19,7 @@ import {
   getUKTaxYearStart, localDateStr,
 } from './lib/payPeriods.js';
 import {
-  PA_RATES, RATE_TIER_LABEL, getRates,
+  PA_RATES, RATE_TIER_LABEL, RATE_TIER_MULT, getRates,
 } from './lib/payRates.js';
 import {
   payeTaxBreakdown, taperExtra,
@@ -56,6 +56,7 @@ import { useFocusTrap } from './lib/useFocusTrap.js';
 import { haptic } from './lib/haptics.js';
 import { springValue } from './lib/spring.js';
 import { normaliseRecoveryWord, recoveryWordCandidates } from './lib/recoveryWord.js';
+import { toilExpiry } from './lib/toilExpiry.js';
 // ── tabs are code-split, not bundled up front ───────────────────────────────
 // Only one of these six is ever on screen at a time (via `tab` state below),
 // so there's no reason all six ship in the initial JS payload — each becomes
@@ -3301,7 +3302,24 @@ export default function App() {
       id:'take-'+t.id, rawId:t.id, date:t.date, type:'taken',
       hours: -(parseFloat(t.hours)||0), note: t.note||'TOIL taken',
     }));
-    const combined = [...earned, ...taken].sort((a,b)=>a.date.localeCompare(b.date) || (a.type===b.type?0:a.type==='earned'?-1:1) || a.id.localeCompare(b.id));
+    // TOIL expires three months after it's banked; what's left then is paid
+    // as overtime at the rate it was earned at (lib/toilExpiry.js).
+    const batches = toilExpiry({
+      earned: earned.map(r=>{ const e = entries.find(x=>x.id===r.entryId); const c = calcEntry(e);
+        const rate = { hours133:c.r.r133, hours150:c.r.r150, hours200:c.r.r200 }[e.otRateTier] || 0;
+        return { id:r.id, entryId:r.entryId, date:r.date, hours:r.hours, note:r.note, ratePerHour: rate / (RATE_TIER_MULT[e.otRateTier]||1) }; }),
+      taken: taken.map(t=>({ id:t.id, date:t.date, hours:-t.hours })),
+      today: todayStr,
+    });
+    const byId = Object.fromEntries(batches.map(b=>[b.id,b]));
+    earned.forEach(r=>{ r.expiry = byId[r.id]; });
+    const expired = batches.filter(b=>b.status==='expired').map(b=>({
+      id:'exp-'+b.id, entryId:b.entryId, date:b.expiresOn, type:'expired', hours:-b.expiredHours,
+      note:'Expired · paid as overtime', detail:`From ${b.note}, ${new Date(b.date+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'})} · £${b.paid.toFixed(2)} in ${b.paidIn} pay`,
+      paid:b.paid, paidIn:b.paidIn,
+    }));
+    const upcoming = batches.filter(b=>b.status==='active').sort((a,b)=>a.expiresOn.localeCompare(b.expiresOn));
+    const combined = [...earned, ...taken, ...expired].sort((a,b)=>a.date.localeCompare(b.date) || (a.type===b.type?0:a.type==='earned'?-1:1) || a.id.localeCompare(b.id));
     let running = 0;
     const rows = combined.map(l=>{
       running += l.hours;
@@ -3321,7 +3339,7 @@ export default function App() {
       .map(e=>({ id:'pend-'+e.id, entryId:e.id, date:e.date, type:'pending', hours: calcEntry(e).toilBanked, note: `${e.reason||'Shift'}` }))
       .sort((a,b)=>b.date.localeCompare(a.date));
     const pendingHours = pending.reduce((s,p)=>s+p.hours,0);
-    return { rows, balance: running, pending, pendingHours };
+    return { rows, balance: running, pending, pendingHours, upcoming, expired };
   },[entries, toilTaken, calcEntry, todayStr]);
 
   // ── auto-calc effects for Record Shift Times ────────────────────────────────

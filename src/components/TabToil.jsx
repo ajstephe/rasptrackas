@@ -44,6 +44,44 @@ export function TabToil({ isWide, S, MONO, setDatePickerFor, setDatePickerMonth,
     </div>
   );
 
+  const shortDateY = d => new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  // TOIL expires three months after it's banked; whatever's left is paid as
+  // overtime in the pay month it expires (lib/toilExpiry.js).
+  const upcoming = toilLedger.upcoming || [];
+  const expiredRows = toilLedger.expired || [];
+  const today = new Date().toISOString().slice(0,10);
+  const daysTo = d => Math.round((new Date(d+'T12:00:00') - new Date(today+'T12:00:00'))/86400000);
+  const longDate = d => { const dt = new Date(d+'T12:00:00'); return dt.toLocaleDateString('en-GB', isWide || dt.getFullYear()!==new Date().getFullYear() ? {weekday:'short',day:'numeric',month:'short',year:'numeric'} : {weekday:'short',day:'numeric',month:'short'}); };
+  const paidSoFar = expiredRows.reduce((a,r)=>a+(r.paid||0),0);
+  const expiryCard = (upcoming.length>0 || expiredRows.length>0) && (
+    <div style={{...S.card,marginBottom:'12px',borderLeft:'4px solid #d97706'}}>
+      <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'4px'}}>
+        <Ico n="clock" s={16} c="#d97706" w={2.4}/>
+        <div style={{fontSize:'14px',fontWeight:900,color:'var(--ink)'}}>Use it or it's paid</div>
+      </div>
+      <div style={{fontSize:'12px',fontWeight:600,color:'var(--muted)',lineHeight:1.5,marginBottom:upcoming.length?'10px':'4px'}}>TOIL expires 3 months after it's banked. Anything left then is paid as overtime, at the rate you earned it, in the pay month it expires. Your oldest TOIL is used first.</div>
+      {upcoming.slice(0,4).map(b=>{ const n = daysTo(b.expiresOn), soon = n<=28;
+        return (
+          <div key={b.id} style={{display:'grid',gridTemplateColumns:'auto minmax(0,1fr) auto',columnGap:'12px',alignItems:'center',padding:'9px 10px',borderRadius:'10px',marginTop:'6px',background:soon?'var(--tint-amber)':'var(--surface-2)'}}>
+            <span style={{fontFamily:MONO,fontSize:'15px',fontWeight:700,color:soon?'var(--text-amber-deep)':'var(--text-purple-deep)'}}>{fmtHrs(b.left)}</span>
+            <span style={{minWidth:0}}>
+              <span style={{display:'block',fontSize:'12.5px',fontWeight:800,color:soon?'var(--text-amber-deep)':'var(--ink)'}}>Expires {longDate(b.expiresOn)}{n>=0?` · ${n===0?'today':n===1?'tomorrow':`${n} days`}`:''}</span>
+              <span style={{display:'block',fontSize:'11px',fontWeight:600,color:'var(--quiet)',marginTop:'1px'}}>From {b.note}, banked {shortDateY(b.date)}</span>
+            </span>
+            <span style={{textAlign:'right'}}>
+              <span style={{display:'block',fontFamily:MONO,fontSize:'12.5px',fontWeight:700,color:'var(--ink)'}}>£{b.valueLeft.toFixed(2)}</span>
+              <span style={{display:'block',fontSize:'10.5px',fontWeight:700,color:'var(--quiet)'}}>if unused · {b.paysIn ? b.paysIn.split(' ')[0].slice(0,3)+' pay' : ''}</span>
+            </span>
+          </div>);
+      })}
+      {upcoming.length>4&&<div style={{fontSize:'11.5px',fontWeight:700,color:'var(--quiet)',marginTop:'6px'}}>+ {upcoming.length-4} more later</div>}
+      {expiredRows.length>0&&<div style={{display:'flex',alignItems:'center',gap:'7px',marginTop:'10px',fontSize:'12px',fontWeight:700,color:'var(--text-amber-deep)'}}>
+        <Ico n="cash" s={14} c="var(--text-amber-deep)"/>
+        <span>Expired so far: {fmtHrs(expiredRows.reduce((a,r)=>a-r.hours,0))}, paid as £{paidSoFar.toFixed(2)} overtime</span>
+      </div>}
+    </div>
+  );
+
   const takenForm = (
     <div style={{...S.card,marginBottom:isWide?0:'12px',display:'flex',flexDirection:'column',gap:'9px'}}>
       <div style={{...S.lbl,fontSize:'11px'}}>Record TOIL taken</div>
@@ -95,8 +133,10 @@ export function TabToil({ isWide, S, MONO, setDatePickerFor, setDatePickerMonth,
   // Adds the year for anything outside this calendar year, so rows from
   // different years can't be mistaken for each other.
   const shortDate = d => { const dt = new Date(d+'T12:00:00'); return dt.toLocaleDateString('en-GB', dt.getFullYear()===new Date().getFullYear() ? {day:'numeric',month:'short'} : {day:'numeric',month:'short',year:'numeric'}); };
-  const change = l => <span style={{color:l.type==='pending'?'var(--tag-purple)':l.type==='earned'?'var(--text-green-deep)':'var(--text-red-deep)'}}>{l.hours>=0?'+':''}{fmtHrs(l.hours)}</span>;
-  const sub = l => l.type==='pending' ? 'Waiting to submit · not in balance yet' : l.type==='earned' ? (l.detail||'Banked from a shift') : (l.note==='TOIL taken' ? '' : 'TOIL taken');
+  const change = l => <span style={{color:l.type==='pending'?'var(--tag-purple)':l.type==='earned'?'var(--text-green-deep)':l.type==='expired'?'var(--text-amber-deep)':'var(--text-red-deep)'}}>{l.hours>=0?'+':''}{fmtHrs(l.hours)}</span>;
+  const expTag = l => { const x = l.expiry; if (!x) return '';
+    return x.status==='active' ? ` · ${x.left < l.hours-1e-6 ? fmtHrs(x.left)+' left, ' : ''}expires ${shortDate(x.expiresOn)}` : x.status==='expired' ? ` · ${x.used>1e-6?fmtHrs(x.used)+' used, ':''}rest expired` : ' · all used'; };
+  const sub = l => l.type==='pending' ? 'Waiting to submit · not in balance yet' : l.type==='earned' ? (l.detail||'Banked from a shift')+expTag(l) : l.type==='expired' ? l.detail : (l.note==='TOIL taken' ? '' : 'TOIL taken');
 
   // Rows from a shift open that shift in Summary.
   const fromShift = l => !!(l.entryId && showEntryById);
@@ -111,6 +151,7 @@ export function TabToil({ isWide, S, MONO, setDatePickerFor, setDatePickerMonth,
     <div style={{display:'flex',flexWrap:'wrap',columnGap:'16px',rowGap:'4px',fontSize:'11px',color:'var(--muted)',fontWeight:700,margin:'4px 2px 8px'}}>
       <span style={{display:'flex',alignItems:'center',gap:'6px'}}><span style={{width:'9px',height:'9px',borderRadius:'3px',background:'#059669'}}/>Banked from a shift</span>
       <span style={{display:'flex',alignItems:'center',gap:'6px'}}><span style={{width:'9px',height:'9px',borderRadius:'3px',background:'#dc2626'}}/>TOIL taken</span>
+      {expiredRows.length>0&&<span style={{display:'flex',alignItems:'center',gap:'6px'}}><span style={{width:'9px',height:'9px',borderRadius:'3px',background:'#d97706'}}/>Expired, paid as overtime</span>}
       {pending.length>0&&<span style={{display:'flex',alignItems:'center',gap:'6px'}}><span style={{width:'9px',height:'9px',borderRadius:'3px',background:'#7c3aed'}}/>Waiting to submit</span>}
     </div>
   );
@@ -121,7 +162,8 @@ export function TabToil({ isWide, S, MONO, setDatePickerFor, setDatePickerMonth,
 
       {isWide ? (
         <div style={{display:'grid',gridTemplateColumns:'1fr 1.3fr',gap:'16px',alignItems:'stretch',marginBottom:'16px'}}>{balanceCard}{takenForm}</div>
-      ) : (<>{balanceCard}{takenForm}</>)}
+      ) : (<>{balanceCard}{expiryCard}{takenForm}</>)}
+      {isWide&&expiryCard}
 
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:'8px',margin:'6px 2px 2px'}}><div style={{...S.lbl,fontSize:'11px'}}>Ledger · newest first</div>{rows.some(fromShift)&&<span style={{fontSize:'11.5px',fontWeight:600,color:'var(--quiet)'}}>{isWide?'Click':'Tap'} a shift to see it</span>}</div>
       {key}
