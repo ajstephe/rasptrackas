@@ -50,7 +50,9 @@ function PayslipPanel({ months, pick, setPick, settings, saveSett, S, MONO, BRAS
     const payments = [
       ['Basic salary', pb.salary], ['London Allowance 1', lap.la1], ['London Allowance 2', lap.la2],
       ['London Allowance Variable', lap.laVar], ['London Weighting', pb.lw],
-      ['Overtime', pb.ot || 0], ['Protection Allowance', pb.pa || 0],
+      ...(()=>{ const t = (pb.parts||[]).filter(x=>x.entry?.toilExpiry).reduce((a,x)=>a+x.amount,0);
+        return t > 0.005 ? [['Overtime', (pb.ot || 0) - t], ['TOIL expired, paid as overtime', t]] : [['Overtime', pb.ot || 0]]; })(),
+      ['Protection Allowance', pb.pa || 0],
     ];
     const totalPay = pb.monthGross;
     const own = (Array.isArray(settings?.deductions) ? settings.deductions : [])

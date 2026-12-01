@@ -56,7 +56,7 @@ import { useFocusTrap } from './lib/useFocusTrap.js';
 import { haptic } from './lib/haptics.js';
 import { springValue } from './lib/spring.js';
 import { normaliseRecoveryWord, recoveryWordCandidates } from './lib/recoveryWord.js';
-import { toilExpiry } from './lib/toilExpiry.js';
+import { toilBatchesFor, expiredToilPayEntries } from './lib/toilExpiry.js';
 // ── tabs are code-split, not bundled up front ───────────────────────────────
 // Only one of these six is ever on screen at a time (via `tab` state below),
 // so there's no reason all six ship in the initial JS payload — each becomes
@@ -2885,6 +2885,12 @@ export default function App() {
     return [...set].filter(y=>y<CURRENT_FY_YEAR).sort((a,b)=>b-a);
   },[entries]);
 
+  // TOIL expires three months after it's banked (lib/toilExpiry.js). What's
+  // left then is paid as overtime, so it joins the pay figures as a claim
+  // submitted the day it expired. Kept out of every list of shifts.
+  const toilBatches = useMemo(()=>toilBatchesFor({ entries, toilTaken, today: todayStr, calc: calcEntry, isSubmitted: isOtSubmitted, bankedOn: effectiveOtDate, mult: RATE_TIER_MULT }),[entries, toilTaken, todayStr, calcEntry]);
+  const toilPayEntries = useMemo(()=>expiredToilPayEntries(toilBatches, RATE_TIER_MULT),[toilBatches]);
+
   const totals = useMemo(()=>{
     const hasPay = !!(settings.rank && settings.service);
 
@@ -2893,7 +2899,7 @@ export default function App() {
     // pay is month 1 and March pay month 12) — see lib/payroll.js. Shifts
     // stay in the pay month their own dates put them in; money lands in the
     // pay month of its claim date.
-    const periodBreakdown = buildPayYear({ periods: PAY_PERIODS, entries: fyEntries, settings });
+    const periodBreakdown = buildPayYear({ periods: PAY_PERIODS, entries: [...fyEntries, ...toilPayEntries], settings });
     let totalHrs = 0;
     // Hours worked so far: planned (future) shifts wait until they're worked,
     // the same as every other hours figure on the Summary tab.
@@ -2914,7 +2920,7 @@ export default function App() {
     const taxYearStart = getUKTaxYearStart(todayStr);
     const taxFY = Number(taxYearStart.slice(0,4));
     const taxPeriods = taxFY===CURRENT_FY_YEAR ? PAY_PERIODS : generateFYPeriods(taxFY);
-    const taxYearMonths = taxFY===CURRENT_FY_YEAR ? periodBreakdown : buildPayYear({ periods: taxPeriods, entries, settings });
+    const taxYearMonths = taxFY===CURRENT_FY_YEAR ? periodBreakdown : buildPayYear({ periods: taxPeriods, entries: [...entries, ...toilPayEntries], settings });
     const taxYearDaysElapsed = Math.max(0, (new Date(todayStr) - new Date(taxYearStart)) / 86400000);
 
     // "So far" = the paydays that have been and gone: salary, allowances,
@@ -2980,7 +2986,7 @@ export default function App() {
     const planned = fyEntries.filter(e=>e.date>todayStr && e.date<=FY_END && calcEntry(e).gross>0);
     if (hasPay && planned.length) {
       const asClaimed = fyEntries.map(e=>e.date>todayStr ? { ...e, otSubmitted:true, otSubmittedDate:e.date, paSubmitted:true, paSubmittedDate:e.date } : e);
-      const withPlanned = buildPayYear({ periods: PAY_PERIODS, entries: asClaimed, settings });
+      const withPlanned = buildPayYear({ periods: PAY_PERIODS, entries: [...asClaimed, ...toilPayEntries], settings });
       withPlanned.forEach((pb,i)=>{ expected[i].gross = pence(pb.combinedGross - periodBreakdown[i].combinedGross); expected[i].net = pence(pb.combinedNet - periodBreakdown[i].combinedNet); });
       planned.forEach(e=>{ const i = PAY_PERIODS.findIndex(p=>e.date>=p.start&&e.date<=p.end); if (i>=0) { const c = calcEntry(e); expected[i].n++; expected[i].hrs += c.h1+c.h2+c.h3; } });
     }
@@ -3003,7 +3009,7 @@ export default function App() {
       const claimed = fyEntries.map(e=>!open.has(e.id) ? e : { ...e,
         ...(isOtSubmitted(e) ? {} : { otSubmitted:true, otSubmittedDate:todayStr }),
         ...(isPaSubmitted(e) ? {} : { paSubmitted:true, paSubmittedDate:todayStr }) });
-      const y = buildPayYear({ periods: PAY_PERIODS, entries: claimed, settings });
+      const y = buildPayYear({ periods: PAY_PERIODS, entries: [...claimed, ...toilPayEntries], settings });
       return { gross: pence(gross), net: pence(sum(y, pb=>pb.combinedNet) - baseNet), n };
     });
 
@@ -3020,7 +3026,7 @@ export default function App() {
       // Pay after pension so far — what the £100k taper is judged against.
       taxableGrossYTD,
     };
-  },[fyEntries,entries,calcEntry,settings,currPeriodIdx,todayStr]);
+  },[fyEntries,entries,calcEntry,settings,currPeriodIdx,todayStr,toilPayEntries]);
 
   // The pay month record for any date, in any pay year — this year's comes
   // straight from totals; other years are built the first time they're asked
@@ -3028,9 +3034,9 @@ export default function App() {
   const otherPayYears = useMemo(()=>new Map(),[entries, settings]);
   const payYearFor = useCallback(fy=>{
     if (fy===CURRENT_FY_YEAR) return totals.periodBreakdown;
-    if (!otherPayYears.has(fy)) otherPayYears.set(fy, buildPayYear({ periods: generateFYPeriods(fy), entries, settings }));
+    if (!otherPayYears.has(fy)) otherPayYears.set(fy, buildPayYear({ periods: generateFYPeriods(fy), entries: [...entries, ...toilPayEntries], settings }));
     return otherPayYears.get(fy);
-  },[totals, otherPayYears, entries, settings]);
+  },[totals, otherPayYears, entries, settings, toilPayEntries]);
   const payMonthFor = useCallback(d=>{
     if (!d) return null;
     return payYearFor(getFYStartYearFor(d)).find(pb=>d>=pb.start&&d<=pb.end) || null;
@@ -3304,13 +3310,7 @@ export default function App() {
     }));
     // TOIL expires three months after it's banked; what's left then is paid
     // as overtime at the rate it was earned at (lib/toilExpiry.js).
-    const batches = toilExpiry({
-      earned: earned.map(r=>{ const e = entries.find(x=>x.id===r.entryId); const c = calcEntry(e);
-        const rate = { hours133:c.r.r133, hours150:c.r.r150, hours200:c.r.r200 }[e.otRateTier] || 0;
-        return { id:r.id, entryId:r.entryId, date:r.date, hours:r.hours, note:r.note, ratePerHour: rate / (RATE_TIER_MULT[e.otRateTier]||1) }; }),
-      taken: taken.map(t=>({ id:t.id, date:t.date, hours:-t.hours })),
-      today: todayStr,
-    });
+    const batches = toilBatches;
     const byId = Object.fromEntries(batches.map(b=>[b.id,b]));
     earned.forEach(r=>{ r.expiry = byId[r.id]; });
     const expired = batches.filter(b=>b.status==='expired').map(b=>({
@@ -3340,7 +3340,7 @@ export default function App() {
       .sort((a,b)=>b.date.localeCompare(a.date));
     const pendingHours = pending.reduce((s,p)=>s+p.hours,0);
     return { rows, balance: running, pending, pendingHours, upcoming, expired };
-  },[entries, toilTaken, calcEntry, todayStr]);
+  },[entries, toilTaken, calcEntry, todayStr, toilBatches]);
 
   // ── auto-calc effects for Record Shift Times ────────────────────────────────
   // Keep the Overtime Hours figure in sync with rostered/actual times and duty

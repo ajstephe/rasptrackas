@@ -969,10 +969,11 @@ export function TabSummary({
         // month. Say so, so the submitted figure still tallies.
         const shown = new Set(list.map(e=>e.id));
         const inPb = new Set(pb.parts.map(x=>`${x.entry.id}:${x.kind}`));
-        const carriedIn = pb.parts.filter(x=>!shown.has(x.entry.id)).reduce((a,x)=>a+x.amount,0);
+        const carriedIn = pb.parts.filter(x=>!shown.has(x.entry.id)&&!x.entry.toilExpiry).reduce((a,x)=>a+x.amount,0);
+        const toilPaid = pb.parts.filter(x=>x.entry.toilExpiry).reduce((a,x)=>a+x.amount,0);
         const paidElsewhere = cEntries.reduce((a,e)=>{ if (e.date>todayStr) return a; const c=calcEntry(e);
           return a + (c.h1+c.h2+c.h3>0&&c.ot>0&&isOtSubmitted(e)&&!inPb.has(`${e.id}:ot`)?c.ot:0) + (c.pa>0&&isPaSubmitted(e)&&!inPb.has(`${e.id}:pa`)?c.pa:0); },0);
-        const notes = [carriedIn>0.005&&`Submitted includes ${fmtGBP(carriedIn)} submitted this month for shifts listed under an earlier month.`, paidElsewhere>0.005&&`${fmtGBP(paidElsewhere)} of the submitted money on these shifts is paid in another month.`].filter(Boolean);
+        const notes = [toilPaid>0.005&&`Submitted includes ${fmtGBP(toilPaid)} of expired TOIL, paid as overtime (see TOIL).`, carriedIn>0.005&&`Submitted includes ${fmtGBP(carriedIn)} submitted this month for shifts listed under an earlier month.`, paidElsewhere>0.005&&`${fmtGBP(paidElsewhere)} of the submitted money on these shifts is paid in another month.`].filter(Boolean);
         const PLAN_BAR = 'repeating-linear-gradient(135deg, var(--exp) 0 6px, color-mix(in srgb, var(--exp) 55%, white) 6px 12px)';
         const tiles = [
           {key:'sub', k:isWide?`Submitted · ${payLabel(cPeriod.month)}`:'Submitted', g:pb.combinedGross, n:pb.combinedNet, more:fmtHrs(sp.sub), bg:'var(--tint-green)', kc:'var(--text-green-deep)', gc:'var(--text-navy)', nc:GRN, bar:GRN, show:true},

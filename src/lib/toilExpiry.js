@@ -68,3 +68,31 @@ export const toilExpiry = ({ earned, taken, today }) => {
     };
   });
 };
+
+// The batches for a person's shifts and TOIL taken. Each shift's TOIL is
+// banked on the day it's submitted; an expired hour is paid at the shift's
+// own overtime rate (per hour worked), so per banked hour that's the rate
+// divided by its multiplier.
+export const toilBatchesFor = ({ entries, toilTaken, today, calc, isSubmitted, bankedOn, mult }) => toilExpiry({
+  earned: entries.filter(e => e.otRateTier && (parseFloat(e.toilHours) || 0) > 0 && isSubmitted(e)).map(e => {
+    const c = calc(e);
+    const rate = { hours133: c.r.r133, hours150: c.r.r150, hours200: c.r.r200 }[e.otRateTier] || 0;
+    return { id: 'earn-' + e.id, entryId: e.id, date: bankedOn(e), hours: c.toilBanked, note: e.reason || 'Shift', tier: e.otRateTier, shiftDate: e.date, ratePerHour: rate / (mult[e.otRateTier] || 1) };
+  }),
+  taken: (toilTaken || []).map(t => ({ id: t.id, date: t.date, hours: parseFloat(t.hours) || 0 })),
+  today,
+});
+
+// Expired TOIL as overtime claims, for the pay figures only: the hours
+// worked it stands for, at the shift's rate and on the shift's date (so
+// that day's pay rates apply), submitted the day it expired so it's paid
+// in that pay month.
+export const expiredToilPayEntries = (batches, mult) => batches.filter(b => b.status === 'expired').map(b => {
+  const worked = Math.round(b.expiredHours / (mult[b.tier] || 1) * 10000) / 10000;
+  return {
+    id: 'toilexp-' + b.entryId, toilExpiry: true, date: b.shiftDate, reason: `TOIL expired · ${b.note}`,
+    hours133: b.tier === 'hours133' ? String(worked) : '', hours150: b.tier === 'hours150' ? String(worked) : '', hours200: b.tier === 'hours200' ? String(worked) : '',
+    otRateTier: '', toilHours: '0', takeAs: 'pay', paRate: 'None',
+    otSubmitted: true, otSubmittedDate: b.expiresOn, paSubmitted: true, paSubmittedDate: b.expiresOn,
+  };
+});

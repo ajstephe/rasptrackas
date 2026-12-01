@@ -47,3 +47,33 @@ describe('toilExpiry', () => {
     expect(r[1].left).toBe(2);
   });
 });
+
+import { toilBatchesFor, expiredToilPayEntries } from './toilExpiry.js';
+import { buildPayYear } from './payroll.js';
+import { calcEntry, isOtSubmitted, effectiveOtDate } from './calc.js';
+import { generateFYPeriods } from './payPeriods.js';
+import { RATE_TIER_MULT, getRates } from './payRates.js';
+
+describe('expired TOIL in pay', () => {
+  const settings = { rank:'Constable', service:'PC 4' };
+  const shift = { id:'s1', date:'2026-07-20', reason:'Late job', hours133:'3', hours150:'', hours200:'', paRate:'None', otRateTier:'hours133', toilHours:'3', takeAs:'toil', otSubmitted:true, otSubmittedDate:'2026-07-21', paSubmitted:true, paSubmittedDate:'2026-07-21' };
+  const batches = toilBatchesFor({ entries:[shift], toilTaken:[{ id:'t', date:'2026-08-01', hours:'1' }], today:'2026-12-01',
+    calc: e => calcEntry(e, settings), isSubmitted: isOtSubmitted, bankedOn: effectiveOtDate, mult: RATE_TIER_MULT });
+  it('banks 3h at 1.33x as 4h, expires three months after it was submitted, less what was taken', () => {
+    expect(batches[0].hours).toBeCloseTo(4, 6);
+    expect(batches[0].expiresOn).toBe('2026-10-21');
+    expect(batches[0].expiredHours).toBeCloseTo(3, 6);
+  });
+  it('pays the expired hours at the 1.33x rate in the pay month they expire in', () => {
+    const extra = expiredToilPayEntries(batches, RATE_TIER_MULT);
+    expect(extra).toHaveLength(1);
+    const periods = generateFYPeriods(2026);
+    const base = buildPayYear({ periods, entries:[shift], settings });
+    const y = buildPayYear({ periods, entries:[shift, ...extra], settings });
+    const i = periods.findIndex(p => '2026-10-21' >= p.start && '2026-10-21' <= p.end);
+    const r133 = getRates('Constable','PC 4','2026-07-20').r133;
+    // 3 banked hours left = 2.25h worked at 1.33x.
+    expect(y[i].monthGross - base[i].monthGross).toBeCloseTo(Math.round(2.25 * r133 * 100) / 100, 2);
+    y.forEach((pb, k) => { if (k !== i) expect(pb.monthGross).toBeCloseTo(base[k].monthGross, 2); });
+  });
+});

@@ -8,6 +8,8 @@ const out = __dirname + '/shots/desktop';
   const ctx = await b.newContext({ viewport:{ width:1440, height:900 }, deviceScaleFactor:1.5 });
   const p = await ctx.newPage();
   await p.addInitScript(`(${seed.toString()})('light')`);
+  // Skip the seasonal theme notice so it doesn't cover the screens.
+  await p.addInitScript(()=>localStorage.setItem('ajs_ot_seasonNoticeSeen', 'festive-'+(new Date().getMonth()===0?new Date().getFullYear()-1:new Date().getFullYear())));
   await p.goto('http://localhost:4332/'); await p.waitForTimeout(1800);
   const side = name => p.locator('.sidebar-nav-btn', { hasText: name }).first().click().then(()=>p.waitForTimeout(900));
   const shot = n => p.screenshot({ path:`${out}/${n}.png` });
@@ -27,6 +29,8 @@ const out = __dirname + '/shots/desktop';
   await b.close();
   const b2 = await chromium.launch(); const q = await (await b2.newContext({ viewport:{ width:1440, height:900 }, deviceScaleFactor:1.5 })).newPage();
   await q.addInitScript(()=>localStorage.setItem('ajs_ot_themeMode', JSON.stringify('light')));
+  // Skip the seasonal theme notice so it doesn't cover the screens.
+  await q.addInitScript(()=>localStorage.setItem('ajs_ot_seasonNoticeSeen', 'festive-'+(new Date().getMonth()===0?new Date().getFullYear()-1:new Date().getFullYear())));
   await q.goto('http://localhost:4332/'); await q.waitForTimeout(1500);
   await q.locator('#setup-rank-home').click(); await q.waitForTimeout(300); await q.getByRole('option',{name:'Constable'}).first().click(); await q.waitForTimeout(300);
   await q.locator('#setup-pp-home').click(); await q.waitForTimeout(300); await q.getByRole('option',{name:'PC 4',exact:true}).first().click(); await q.waitForTimeout(900);
