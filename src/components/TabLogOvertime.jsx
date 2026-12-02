@@ -9,7 +9,7 @@ import { TimeSelect } from './TimeSelect.jsx';
 import { SegSlider } from './SegSlider.jsx';
 
 const TIERS = [['hours133','1.33×'],['hours150','1.5×'],['hours200','2×']];
-const PRESETS = [['07:00','15:00'],['07:00','19:00'],['08:00','20:00'],['13:00','23:00']];
+const PRESETS = [['07:00','15:00'],['08:00','16:00'],['13:00','23:00'],['07:00','19:00'],['08:00','20:00']];
 const hm = mins => { const h = Math.floor(mins/60), m = Math.round(mins%60); return `${h}h${m?` ${m}m`:''}`; };
 
 // ─── Log Overtime tab ────────────────────────────────────────────────────────
@@ -184,11 +184,11 @@ export function TabLogOvertime({
         ))}
         {!rdw && row('Rostered shift','Shown on CARMS',(
           <>
-            <div style={isWide?{display:'flex',flexWrap:'wrap',gap:'6px',marginBottom:'8px'}:{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:'6px',marginBottom:'8px'}}>
+            <div style={isWide?{display:'flex',flexWrap:'wrap',gap:'6px',marginBottom:'8px'}:{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:'6px',marginBottom:'8px'}}>
               {PRESETS.map(([start,end])=>{
                 const on = form.rosteredStart===start && form.rosteredEnd===end;
                 return (
-                  <button key={start+end} type="button" aria-pressed={on} onClick={()=>setForm(f=>syncShiftTimesIntoForm(on ? {...f,rosteredStart:'',rosteredEnd:''} : {...f,rosteredStart:start,rosteredEnd:end,actualStart:f.actualStart||start}))} style={{padding:isWide?'5px 10px':'7px 2px',borderRadius:'8px',border:on?'1.5px solid #2563eb':'1px solid var(--border-2)',background:on?'var(--tint-blue)':'var(--surface)',color:on?'#2563eb':'var(--muted)',fontWeight:800,fontSize:'10.5px',fontFamily:'inherit',cursor:'pointer',whiteSpace:'nowrap'}}>
+                  <button key={start+end} type="button" aria-pressed={on} onClick={()=>setForm(f=>syncShiftTimesIntoForm(on ? {...f,rosteredStart:'',rosteredEnd:''} : {...f,rosteredStart:start,rosteredEnd:end,actualStart:f.actualStart||start}))} style={{padding:isWide?'5px 10px':'8px 2px',borderRadius:'8px',border:on?'1.5px solid #2563eb':'1px solid var(--border-2)',background:on?'var(--tint-blue)':'var(--surface)',color:on?'#2563eb':'var(--muted)',fontWeight:800,fontSize:'10.5px',fontFamily:'inherit',cursor:'pointer',whiteSpace:'nowrap'}}>
                     {start}–{end}
                   </button>
                 );
