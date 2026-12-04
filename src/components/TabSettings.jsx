@@ -338,6 +338,7 @@ export function TabSettings({
     ['My Other Apps', [
       ['app-atoc','ATOC Zone Check','train','var(--tint-blue)','#2563eb','','Check your ATOC travel zones','https://zonetravel.vercel.app/'],
       ['app-barclay','Barclaycard Expense Builder','card','var(--tint-green)','#059669','','Build your Barclaycard expense claims','https://raspbarclayexp.vercel.app/'],
+      ['app-help','Nearest Help','pin','var(--tint-red)','#dc2626','','Nearest trauma centre, A&E and police station','https://nearest-help.vercel.app/'],
     ]],
   ];
   const TITLES = Object.fromEntries(ROW_GROUPS.flatMap(([,rows])=>rows.map(r=>[r[0],r[1]])));
