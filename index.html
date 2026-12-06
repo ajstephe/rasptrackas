@@ -152,7 +152,7 @@
            any of them one token at a time. Midnight is a dark-first design
            in its own right, so this matters just as much for it as it does
            for the light ones. */
-        :root:not([data-theme="light"]):not([data-theme="corporate"]):not([data-theme="professional"]):not([data-theme="midnight"]):not([data-theme="flagship"]):not([data-theme="heritage"]):not([data-theme="energy"]):not([data-theme="muji"]):not([data-theme="luftplane"]):not([data-theme="miami"]):not([data-theme="miamidays"]):not([data-theme="claret"]):not([data-theme="barista"]):not([data-theme="festive"]):not([data-theme="desktop90s"]):not([data-theme="tube"]):not([data-theme="arcade"]){
+        :root:not([data-theme="light"]):not([data-theme="corporate"]):not([data-theme="professional"]):not([data-theme="midnight"]):not([data-theme="flagship"]):not([data-theme="heritage"]):not([data-theme="energy"]):not([data-theme="muji"]):not([data-theme="luftplane"]):not([data-theme="miami"]):not([data-theme="miamidays"]):not([data-theme="claret"]):not([data-theme="barista"]):not([data-theme="festive"]):not([data-theme="desktop90s"]):not([data-theme="tube"]):not([data-theme="arcade"]):not([data-theme="goons"]){
           --title-grad:linear-gradient(135deg,#eef2f7,#93c5fd);
           --exp:#38bdf8;
           --exp-tint:#0c2a3d;
@@ -868,6 +868,62 @@
         --surface-red-mid:#5c2020;
         --text-blue-deep:#8fd0f5;
       }
+
+      /* ── Sunset Goons ── from the Sunset Goons design kit (Night Ops):
+         black-out grounds, olive drab statement slabs, coyote and ranger
+         green as fields, one hit of sunset orange for actions and the
+         active tab. Hard edges (0 on panels, 2px on controls), 1px
+         hairlines instead of shadows, Black Ops One stencil for the title,
+         Barlow Condensed headings, Barlow text, JetBrains Mono figures. */
+      :root[data-theme="goons"]{
+        color-scheme: dark;
+        --exp:#a08a5c; --exp-tint:#26241b; --exp-ink:#c9b68c;
+        --title-grad:linear-gradient(90deg,#e8e4d8,#e8e4d8);
+        --tag-purple:#c9b68c;
+        --save-bg:#e8692a; --save-ink:#0e0f0d; --hero-label:#f2b27e;
+        --page-bg:#0e0f0d; --surface:#1a1c18; --surface-rgb:26,28,24;
+        --surface-2:#20221d; --surface-2-rgb:32,34,29;
+        --chip-bg:#252821; --border:#3e4237; --border-2:#2c2f27;
+        --ink:#e8e4d8; --muted:#b3b09f; --quiet:#8f8d7b;
+        --navy:#4b5320; --savebar:#34402f; --navy-rgb:75,83,32; --sidebar-bg-rgb:14,15,13;
+        --accent:#e8692a;
+        --app-font:Barlow,system-ui,sans-serif; --num-font:'JetBrains Mono',ui-monospace,monospace;
+        --tint-blue:#1f2620; --tint-red:#2e1a17; --tint-green:#222b1b; --tint-green-2:#2b3822;
+        --tint-purple:#26241b; --tint-amber:#2e2116; --tint-amber-2:#3a2a18; --tint-teal:#1e2a24;
+        --text-navy:#e8e4d8; --text-red-deep:#e5534b; --text-green-deep:#8fb065; --text-purple-deep:#c9b68c;
+        --text-amber-deep:#f07a3a; --tint-blue-2:#283126; --tint-brass:#3a2416; --tint-indigo:#24271f;
+        --text-indigo-deep:#c9b68c; --surface-red-mid:#6b231d; --text-blue-deep:#c9b68c;
+      }
+      /* hard edges, borders not shadows */
+      :root[data-theme="goons"] [style*="background: var(--surface)"]:not(.app-header),:root[data-theme="goons"] [style*="background: var(--navy)"]{border-radius:0!important;box-shadow:none!important}
+      :root[data-theme="goons"] main [style*="background: var(--surface)"]{border:1px solid #3e4237!important}
+      :root[data-theme="goons"] main [style*="background: var(--surface)"] [style*="background: var(--surface)"]{border-color:#2c2f27!important}
+      :root[data-theme="goons"] button,:root[data-theme="goons"] input,:root[data-theme="goons"] select,:root[data-theme="goons"] textarea{border-radius:2px!important}
+      :root[data-theme="goons"] [role="dialog"]{border-radius:0!important}
+      /* statement cards: an olive drab slab */
+      :root[data-theme="goons"] [style*="background: var(--navy)"]{background:#4b5320!important;border:1px solid #646a59!important}
+      :root[data-theme="goons"] [style*="background: var(--navy)"] button{background:#e8692a!important;color:#0e0f0d!important;border:none!important}
+      :root[data-theme="goons"] [style*="background: var(--navy)"] [style*="color: rgb(124, 147, 179)"]{color:#e8e4d8!important}
+      /* header: stencil name, mono byline */
+      :root[data-theme="goons"] .app-header{background:#0e0f0d!important;border-bottom:1px solid #3e4237!important;box-shadow:none!important}
+      :root[data-theme="goons"] .app-header > div:first-child span:first-child{font-family:'Black Ops One',Impact,sans-serif!important;font-weight:400!important;letter-spacing:0.5px!important;text-transform:uppercase;color:#e8e4d8;-webkit-text-fill-color:#e8e4d8}
+      :root[data-theme="goons"] .app-header > div:first-child span:last-child{font-family:'JetBrains Mono',monospace!important;font-size:11px!important;letter-spacing:0.12em!important;text-transform:uppercase;color:#f07a3a!important}
+      /* headings in Barlow Condensed, uppercase */
+      :root[data-theme="goons"] h1,:root[data-theme="goons"] h2,:root[data-theme="goons"] h3{font-family:'Barlow Condensed','Arial Narrow',sans-serif!important;text-transform:uppercase;letter-spacing:0.02em}
+      /* sidebar and bottom bar: black-out, orange marks the active tab */
+      :root[data-theme="goons"] .app-sidebar{border-right:1px solid #3e4237}
+      :root[data-theme="goons"] .app-sidebar > div:first-child{background:none!important}
+      :root[data-theme="goons"] .app-sidebar .sidebar-nav-btn{border-radius:0!important;font-family:'Barlow Condensed','Arial Narrow',sans-serif;text-transform:uppercase;letter-spacing:0.06em;font-weight:600!important}
+      :root[data-theme="goons"] .app-sidebar .sidebar-nav-btn[aria-current="page"]{box-shadow:inset 3px 0 0 #e8692a}
+      :root[data-theme="goons"] .app-sidebar button[style*="color: rgb(16, 185, 129)"]{color:#e8692a!important}
+      :root[data-theme="goons"] button[style*="color: rgb(16, 185, 129)"] svg,:root[data-theme="goons"] .nav-ico-add svg{stroke:#e8692a}
+      :root[data-theme="goons"] [style*="background: var(--savebar"]{border-radius:0!important;border:1px solid #646a59!important}
+      :root[data-theme="goons"] .app-sidebar [style*="background: rgba(16, 185, 129, 0.16)"]{background:#252821!important}
+      :root[data-theme="goons"] .app-nav{background:#0e0f0d!important;border-top:1px solid #3e4237!important}
+      :root[data-theme="goons"] .app-nav .nav-pill{border-radius:0!important}
+      :root[data-theme="goons"] .app-nav .nav-lbl{font-family:'Barlow Condensed','Arial Narrow',sans-serif;letter-spacing:0.08em!important}
+      :root[data-theme="goons"] [style*="--num-font"]{font-weight:500!important}
+      :root[data-theme="goons"] [style*="--num-font"]:is([style*="font-size: 2"],[style*="font-size: 3"]){font-weight:600!important;letter-spacing:-0.5px}
 
       /* ── Flagship ── inspired by British Airways' design language (not
          its name, logo or ribbon): a deep navy sidebar and statement cards,
