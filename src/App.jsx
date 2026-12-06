@@ -124,7 +124,7 @@ const PRINT_NUM  = "'Inter',system-ui,-apple-system,'Segoe UI',Arial,sans-serif"
 // text/pill/button colours too. 'classic' covers system/light/dark, which
 // all share today's brass-on-navy sidebar unchanged.
 
-const SB_THEMES = [['system','Auto',['#f1f5f9','#16314f']],['light','Light',['#f1f5f9','#b8823f']],['dark','Dark',['#16314f','#b8823f']],['heritage','Astin Marton',['#00352f','#cedc00']],['barista','Barista',['#f2f0eb','#00704a']],['festive','Festive',['#0e2419','#c8102e']],['flagship','FlagCarrier',['#0a2356','#ef4a52']],['muji','Goji',['#4a3f35','#f1c9a5']],['arcade','Insert Coin',['#07060f','#ff2e88']],['claret','Irons',['#7a263a','#1bb1e7']],['corporate','JLewis',['#141414','#ffffff']],['luftplane','Luftplane',['#05164d','#ffad00']],['miamidays','Miami Days',['#bdeefa','#ff4fa3']],['miami','Miami Nights',['#3a1660','#ff6ec7']],['midnight','Midnight',['#05080f','#22d3ee']],['tube','Mind the Gap',['#0019A8','#DC241F']],['energy','Monzter',['#000000','#8cf01e']],['glass','Glassmorphic',['#2a1f6b','#c084fc']],['glasslight','Glassmorphic Light',['#ede9fe','#7c3aed']],['desktop90s','90s Desktop',['#008080','#c0c0c0']],['professional','Pro',['#111827','#2dd4bf']]];
+const SB_THEMES = [['system','Auto',['#f1f5f9','#16314f']],['light','Light',['#f1f5f9','#b8823f']],['dark','Dark',['#16314f','#b8823f']],['heritage','Astin Marton',['#00352f','#cedc00']],['barista','Barista',['#f2f0eb','#00704a']],['festive','Festive',['#0e2419','#c8102e']],['flagship','FlagCarrier',['#0a2356','#ef4a52']],['muji','Goji',['#4a3f35','#f1c9a5']],['arcade','Insert Coin',['#07060f','#ff2e88']],['claret','Irons',['#7a263a','#1bb1e7']],['corporate','JLewis',['#141414','#ffffff']],['luftplane','Luftplane',['#05164d','#ffad00']],['miamidays','Miami Days',['#bdeefa','#ff4fa3']],['miami','Miami Nights',['#3a1660','#ff6ec7']],['midnight','Midnight',['#05080f','#22d3ee']],['tube','Mind the Gap',['#0019A8','#DC241F']],['energy','Monzter',['#000000','#8cf01e']],['glass','Glassmorphic',['#2a1f6b','#c084fc']],['glassocean','Glass Ocean',['#dbeefe','#0369a1']],['glassrose','Glass Rose Gold',['#fde4dc','#b4533a']],['glassfrost','Glass Frost',['#e2e8f0','#1d4ed8']],['desktop90s','90s Desktop',['#008080','#c0c0c0']],['professional','Pro',['#111827','#2dd4bf']]];
 function SbSwatch({c,size=14,ring}) { return <span style={{width:size,height:size,borderRadius:'50%',flexShrink:0,background:`linear-gradient(135deg, ${c[0]} 50%, ${c[1]} 50%)`,boxShadow:ring?`0 0 0 2px ${ring}`:'0 0 0 1px rgba(255,255,255,0.25)'}}/>; }
 function SidebarThemes({ themeMode, setTheme, THEME }) {
   // Computer-only theme picker, pinned to the bottom of the sidebar: one
@@ -276,11 +276,23 @@ const THEME_PALETTES = {
     sidebarGlow:'rgba(168,85,247,0.55)', sidebarPill:'rgba(255,255,255,0.16)',
     sidebarBtnBg:'rgba(255,255,255,0.08)', sidebarBtnBorder:'rgba(255,255,255,0.28)', sidebarBtnSubtext:'rgba(233,213,255,0.75)',
   },
-  glasslight: {
-    brass:'#7c3aed', brassLight:'#6d28d9', navActiveIcon:'#7c3aed', pillShadow:'rgba(124,58,237,0.3)',
-    sidebarText:'#4c4a75', sidebarTextActive:'#1e1b4b', sidebarDivider:'rgba(76,29,149,0.12)',
-    sidebarGlow:'rgba(196,181,253,0.7)', sidebarPill:'rgba(255,255,255,0.75)',
-    sidebarBtnBg:'rgba(255,255,255,0.55)', sidebarBtnBorder:'rgba(124,58,237,0.3)', sidebarBtnSubtext:'#6d28d9',
+  glassocean: {
+    brass:'#0369a1', brassLight:'#075985', navActiveIcon:'#0369a1', pillShadow:'rgba(3,105,161,0.3)',
+    sidebarText:'#3d5a73', sidebarTextActive:'#0c2a43', sidebarDivider:'rgba(15,23,42,0.10)',
+    sidebarGlow:'rgba(3,105,161,0.22)', sidebarPill:'rgba(255,255,255,0.8)',
+    sidebarBtnBg:'rgba(255,255,255,0.55)', sidebarBtnBorder:'rgba(3,105,161,0.3)', sidebarBtnSubtext:'#075985',
+  },
+  glassrose: {
+    brass:'#b4533a', brassLight:'#9a3f2c', navActiveIcon:'#b4533a', pillShadow:'rgba(180,83,58,0.3)',
+    sidebarText:'#6b4a42', sidebarTextActive:'#3b1d17', sidebarDivider:'rgba(15,23,42,0.10)',
+    sidebarGlow:'rgba(180,83,58,0.22)', sidebarPill:'rgba(255,255,255,0.8)',
+    sidebarBtnBg:'rgba(255,255,255,0.55)', sidebarBtnBorder:'rgba(180,83,58,0.3)', sidebarBtnSubtext:'#9a3f2c',
+  },
+  glassfrost: {
+    brass:'#1d4ed8', brassLight:'#1e3a8a', navActiveIcon:'#1d4ed8', pillShadow:'rgba(29,78,216,0.3)',
+    sidebarText:'#3f4b5e', sidebarTextActive:'#0f172a', sidebarDivider:'rgba(15,23,42,0.10)',
+    sidebarGlow:'rgba(29,78,216,0.22)', sidebarPill:'rgba(255,255,255,0.8)',
+    sidebarBtnBg:'rgba(255,255,255,0.55)', sidebarBtnBorder:'rgba(29,78,216,0.3)', sidebarBtnSubtext:'#1e3a8a',
   },
   luftplane: {
     brass:'#05164d', brassLight:'#ffad00', navActiveIcon:'#ffad00', pillShadow:'rgba(5,22,77,0.3)',
@@ -289,7 +301,7 @@ const THEME_PALETTES = {
     sidebarBtnBg:'rgba(255,173,0,0.1)', sidebarBtnBorder:'rgba(255,173,0,0.45)', sidebarBtnSubtext:'rgba(255,173,0,0.75)',
   },
 };
-const THEME_IDS = ['system','light','dark','corporate','professional','midnight','flagship','heritage','energy','muji','luftplane','miami','miamidays','claret','barista','festive','desktop90s','tube','arcade','glass','glasslight'];
+const THEME_IDS = ['system','light','dark','corporate','professional','midnight','flagship','heritage','energy','muji','luftplane','miami','miamidays','claret','barista','festive','desktop90s','tube','arcade','glass','glassocean','glassrose','glassfrost'];
 // Same check TabSummary's calendar swipe already makes before its own
 // snap-back — used by the pull-to-refresh indicator's settle transition
 // below for the same reason: the live drag tracks the finger regardless
@@ -1199,7 +1211,8 @@ export default function App() {
     const LIGHT = '#ffffff', DARK = '#111c2e';
     const apply = () => {
       if (themeMode==='glass') { meta.setAttribute('content', '#120d3a'); return; }
-      if (themeMode==='glasslight') { meta.setAttribute('content', '#f5f3ff'); return; }
+      const glassMeta = {glassocean:'#f0f8ff', glassrose:'#fff6f2', glassfrost:'#f1f5f9'};
+      if (glassMeta[themeMode]) { meta.setAttribute('content', glassMeta[themeMode]); return; }
       const dark = themeMode==='dark' || (themeMode==='system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
       meta.setAttribute('content', dark ? DARK : LIGHT);
     };
@@ -5497,7 +5510,7 @@ export default function App() {
            not dark-mode variants, so they're excluded here the same way an
            explicit "light" choice already is. */
         @media (prefers-color-scheme: dark){
-          :root:not([data-theme="light"]):not([data-theme="corporate"]):not([data-theme="professional"]):not([data-theme="flagship"]):not([data-theme="heritage"]):not([data-theme="energy"]):not([data-theme="muji"]):not([data-theme="luftplane"]):not([data-theme="desktop90s"]):not([data-theme="tube"]):not([data-theme="miamidays"]):not([data-theme="claret"]):not([data-theme="barista"]):not([data-theme="glasslight"]) input[type=date]{color-scheme:dark}
+          :root:not([data-theme="light"]):not([data-theme="corporate"]):not([data-theme="professional"]):not([data-theme="flagship"]):not([data-theme="heritage"]):not([data-theme="energy"]):not([data-theme="muji"]):not([data-theme="luftplane"]):not([data-theme="desktop90s"]):not([data-theme="tube"]):not([data-theme="miamidays"]):not([data-theme="claret"]):not([data-theme="barista"]):not([data-theme="glassocean"]):not([data-theme="glassrose"]):not([data-theme="glassfrost"]) input[type=date]{color-scheme:dark}
         }
         :root[data-theme="dark"] input[type=date]{color-scheme:dark}
         :root[data-theme="midnight"] input[type=date]{color-scheme:dark}
