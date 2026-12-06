@@ -152,7 +152,7 @@
            any of them one token at a time. Midnight is a dark-first design
            in its own right, so this matters just as much for it as it does
            for the light ones. */
-        :root:not([data-theme="light"]):not([data-theme="corporate"]):not([data-theme="professional"]):not([data-theme="midnight"]):not([data-theme="flagship"]):not([data-theme="heritage"]):not([data-theme="energy"]):not([data-theme="muji"]):not([data-theme="luftplane"]):not([data-theme="miami"]):not([data-theme="miamidays"]):not([data-theme="claret"]):not([data-theme="barista"]):not([data-theme="festive"]):not([data-theme="desktop90s"]):not([data-theme="tube"]):not([data-theme="arcade"]):not([data-theme="glass"]){
+        :root:not([data-theme="light"]):not([data-theme="corporate"]):not([data-theme="professional"]):not([data-theme="midnight"]):not([data-theme="flagship"]):not([data-theme="heritage"]):not([data-theme="energy"]):not([data-theme="muji"]):not([data-theme="luftplane"]):not([data-theme="miami"]):not([data-theme="miamidays"]):not([data-theme="claret"]):not([data-theme="barista"]):not([data-theme="festive"]):not([data-theme="desktop90s"]):not([data-theme="tube"]):not([data-theme="arcade"]):not([data-theme="glass"]):not([data-theme="glasslight"]){
           --title-grad:linear-gradient(135deg,#eef2f7,#93c5fd);
           --exp:#38bdf8;
           --exp-tint:#0c2a3d;
@@ -934,6 +934,62 @@
       }
       :root[data-theme="glass"] [style*="--num-font"]{font-weight:500!important}
       :root[data-theme="glass"] [style*="--num-font"]:is([style*="font-size: 2"],[style*="font-size: 3"]){font-weight:600!important}
+
+      /* ── Glassmorphic Light ── the same frosted glass by daylight:
+         milky white panes over a soft pastel aurora (lavender, peach, sky
+         and mint on a near-white page), deep indigo text, violet accents. */
+      :root[data-theme="glasslight"]{
+        color-scheme: light;
+        --exp:#0891b2; --exp-tint:rgba(8,145,178,0.10); --exp-ink:#0e7490;
+        --title-grad:linear-gradient(100deg,#4c1d95 0%,#7c3aed 50%,#db2777 100%);
+        --tag-purple:#7c3aed;
+        --save-bg:#7c3aed; --save-ink:#ffffff; --hero-label:#fdf4ff;
+        --page-bg:#f5f3ff; --surface:#ffffff; --surface-rgb:255,255,255;
+        --surface-2:#f8f7ff; --surface-2-rgb:248,247,255;
+        --chip-bg:rgba(124,58,237,0.08); --border:rgba(76,29,149,0.14); --border-2:rgba(76,29,149,0.09);
+        --ink:#1e1b4b; --muted:#4c4a75; --quiet:#6e6b98;
+        --navy:#5b3fd6; --savebar:#4c35b5; --navy-rgb:91,63,214; --sidebar-bg-rgb:248,246,255;
+        --accent:#7c3aed;
+        --app-font:'Inter',system-ui,sans-serif;
+        --tint-blue:rgba(59,130,246,0.11); --tint-red:rgba(239,68,68,0.10); --tint-green:rgba(16,185,129,0.11); --tint-green-2:rgba(16,185,129,0.18);
+        --tint-purple:rgba(139,92,246,0.12); --tint-amber:rgba(245,158,11,0.12); --tint-amber-2:rgba(245,158,11,0.2); --tint-teal:rgba(20,184,166,0.12);
+        --text-navy:#312e81; --text-red-deep:#be123c; --text-green-deep:#047857; --text-purple-deep:#6d28d9;
+        --text-amber-deep:#b45309; --tint-blue-2:rgba(59,130,246,0.18); --tint-brass:rgba(124,58,237,0.12); --tint-indigo:rgba(99,102,241,0.12);
+        --text-indigo-deep:#4338ca; --surface-red-mid:#fda4af; --text-blue-deep:#1d4ed8;
+      }
+      :root[data-theme="glasslight"] body,:root[data-theme="glasslight"] [style*="background: var(--page-bg)"]{background:
+        radial-gradient(38vmax 38vmax at 6% 4%,rgba(196,181,253,0.75),transparent 70%) fixed,
+        radial-gradient(34vmax 34vmax at 94% 14%,rgba(251,207,232,0.8),transparent 70%) fixed,
+        radial-gradient(40vmax 40vmax at 82% 96%,rgba(153,246,228,0.6),transparent 70%) fixed,
+        radial-gradient(36vmax 36vmax at 10% 90%,rgba(186,230,253,0.8),transparent 70%) fixed,
+        radial-gradient(30vmax 30vmax at 50% 50%,rgba(254,215,170,0.45),transparent 70%) fixed,
+        linear-gradient(160deg,#faf8ff 0%,#f5f3ff 55%,#f0f7ff 100%) fixed!important}
+      :root[data-theme="glasslight"] main [style*="background: var(--surface)"],
+      :root[data-theme="glasslight"] [role="dialog"][style*="background: var(--surface)"],
+      :root[data-theme="glasslight"] [role="dialog"] [style*="background: var(--surface)"]:not([style*="background: var(--surface)"] [style*="background: var(--surface)"]){
+        background:linear-gradient(160deg,rgba(255,255,255,0.72),rgba(255,255,255,0.45))!important;
+        -webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);
+        border:1px solid rgba(255,255,255,0.85)!important;
+        box-shadow:inset 0 1px 0 rgba(255,255,255,0.95),0 10px 30px rgba(76,29,149,0.10)!important}
+      :root[data-theme="glasslight"] main [style*="background: var(--surface)"] [style*="background: var(--surface)"],
+      :root[data-theme="glasslight"] [role="dialog"] [style*="background: var(--surface)"] [style*="background: var(--surface)"]{
+        background:rgba(255,255,255,0.5)!important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none!important;border-color:rgba(76,29,149,0.10)!important}
+      :root[data-theme="glasslight"] main [style*="background: var(--surface-2)"]{background:rgba(255,255,255,0.45)!important}
+      :root[data-theme="glasslight"] input,:root[data-theme="glasslight"] select,:root[data-theme="glasslight"] textarea{background-color:rgba(255,255,255,0.6)!important;border-color:rgba(76,29,149,0.16)!important}
+      :root[data-theme="glasslight"] [style*="background: var(--navy)"]{
+        background:linear-gradient(135deg,rgba(91,33,182,0.92) 0%,rgba(67,56,202,0.9) 55%,rgba(3,105,161,0.88) 100%)!important;
+        -webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);
+        border:1px solid rgba(255,255,255,0.55)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,0.5),0 14px 36px rgba(91,63,214,0.28)!important}
+      :root[data-theme="glasslight"] [style*="background: var(--navy)"] button{background:rgba(255,255,255,0.22)!important;border:1px solid rgba(255,255,255,0.45)!important}
+      :root[data-theme="glasslight"] [style*="background: var(--navy)"] [style*="color: rgb(124, 147, 179)"]{color:#ede9fe!important}
+      :root[data-theme="glasslight"] .app-header{background:rgba(255,255,255,0.45)!important;-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);border-bottom:1px solid rgba(255,255,255,0.8)!important;box-shadow:0 1px 0 rgba(76,29,149,0.06)!important}
+      :root[data-theme="glasslight"] .app-nav{background:rgba(255,255,255,0.55)!important;-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border-top:1px solid rgba(255,255,255,0.85)!important}
+      :root[data-theme="glasslight"] .app-sidebar{border-right:1px solid rgba(255,255,255,0.8)}
+      :root[data-theme="glasslight"] .app-sidebar > div:nth-child(2){background:rgba(255,255,255,0.42)!important}
+      @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+        :root[data-theme="glasslight"] main [style*="background: var(--surface)"]{background:rgba(255,255,255,0.94)!important}
+        :root[data-theme="glasslight"] .app-nav{background:rgba(255,255,255,0.96)!important}
+      }
 
       /* ── Flagship ── inspired by British Airways' design language (not
          its name, logo or ribbon): a deep navy sidebar and statement cards,
