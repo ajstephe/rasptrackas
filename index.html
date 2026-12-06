@@ -152,7 +152,7 @@
            any of them one token at a time. Midnight is a dark-first design
            in its own right, so this matters just as much for it as it does
            for the light ones. */
-        :root:not([data-theme="light"]):not([data-theme="corporate"]):not([data-theme="professional"]):not([data-theme="midnight"]):not([data-theme="flagship"]):not([data-theme="heritage"]):not([data-theme="energy"]):not([data-theme="muji"]):not([data-theme="luftplane"]):not([data-theme="miami"]):not([data-theme="miamidays"]):not([data-theme="claret"]):not([data-theme="barista"]):not([data-theme="festive"]):not([data-theme="desktop90s"]):not([data-theme="tube"]):not([data-theme="arcade"]){
+        :root:not([data-theme="light"]):not([data-theme="corporate"]):not([data-theme="professional"]):not([data-theme="midnight"]):not([data-theme="flagship"]):not([data-theme="heritage"]):not([data-theme="energy"]):not([data-theme="muji"]):not([data-theme="luftplane"]):not([data-theme="miami"]):not([data-theme="miamidays"]):not([data-theme="claret"]):not([data-theme="barista"]):not([data-theme="festive"]):not([data-theme="desktop90s"]):not([data-theme="tube"]):not([data-theme="arcade"]):not([data-theme="glass"]){
           --title-grad:linear-gradient(135deg,#eef2f7,#93c5fd);
           --exp:#38bdf8;
           --exp-tint:#0c2a3d;
@@ -868,6 +868,72 @@
         --surface-red-mid:#5c2020;
         --text-blue-deep:#8fd0f5;
       }
+
+      /* ── Glassmorphic ── frosted glass over a deep aurora: soft violet,
+         blue, pink and teal glows on midnight indigo, with every card a
+         pane of frosted glass (translucent white, a backdrop blur, a thin
+         bright edge and a highlight along the top). Only top-level cards
+         blur what's behind them; cards inside cards are just a lighter
+         wash, so phones aren't asked to blur the same area twice. */
+      :root[data-theme="glass"]{
+        color-scheme: dark;
+        --exp:#67e8f9; --exp-tint:rgba(103,232,249,0.14); --exp-ink:#a5f3fc;
+        --title-grad:linear-gradient(100deg,#ffffff 0%,#e9d5ff 45%,#a5f3fc 100%);
+        --tag-purple:#d8b4fe;
+        --save-bg:#a855f7; --save-ink:#ffffff; --hero-label:#f5d0fe;
+        --page-bg:#0d0b2e; --surface:#1d1a4d; --surface-rgb:29,26,77;
+        --surface-2:#252159; --surface-2-rgb:37,33,89;
+        --chip-bg:rgba(255,255,255,0.10); --border:rgba(255,255,255,0.20); --border-2:rgba(255,255,255,0.12);
+        --ink:#f8f7ff; --muted:#d6d3f5; --quiet:#a9a5d8;
+        --navy:#2a1f6b; --savebar:#2a1f6b; --navy-rgb:42,31,107; --sidebar-bg-rgb:20,16,60;
+        --accent:#c084fc;
+        --app-font:'Inter',system-ui,sans-serif;
+        --tint-blue:rgba(96,165,250,0.16); --tint-red:rgba(248,113,113,0.16); --tint-green:rgba(52,211,153,0.15); --tint-green-2:rgba(52,211,153,0.24);
+        --tint-purple:rgba(192,132,252,0.18); --tint-amber:rgba(251,191,36,0.15); --tint-amber-2:rgba(251,191,36,0.24); --tint-teal:rgba(45,212,191,0.16);
+        --text-navy:#c7d2fe; --text-red-deep:#fda4af; --text-green-deep:#6ee7b7; --text-purple-deep:#e9d5ff;
+        --text-amber-deep:#fcd34d; --tint-blue-2:rgba(96,165,250,0.24); --tint-brass:rgba(192,132,252,0.20); --tint-indigo:rgba(129,140,248,0.18);
+        --text-indigo-deep:#c7d2fe; --surface-red-mid:rgba(244,63,94,0.45); --text-blue-deep:#93c5fd;
+        --glass:rgba(255,255,255,0.09); --glass-edge:rgba(255,255,255,0.22); --glass-hi:rgba(255,255,255,0.28);
+      }
+      :root[data-theme="glass"] body,:root[data-theme="glass"] [style*="background: var(--page-bg)"]{background:
+        radial-gradient(38vmax 38vmax at 8% 6%,rgba(139,92,246,0.55),transparent 70%) fixed,
+        radial-gradient(34vmax 34vmax at 92% 18%,rgba(236,72,153,0.42),transparent 70%) fixed,
+        radial-gradient(40vmax 40vmax at 78% 96%,rgba(20,184,166,0.38),transparent 70%) fixed,
+        radial-gradient(36vmax 36vmax at 14% 88%,rgba(59,130,246,0.45),transparent 70%) fixed,
+        linear-gradient(160deg,#120d3a 0%,#0d0b2e 55%,#0a1230 100%) fixed!important}
+      /* the panes */
+      :root[data-theme="glass"] main [style*="background: var(--surface)"],
+      :root[data-theme="glass"] [role="dialog"][style*="background: var(--surface)"],
+      :root[data-theme="glass"] [role="dialog"] [style*="background: var(--surface)"]:not([style*="background: var(--surface)"] [style*="background: var(--surface)"]){
+        background:linear-gradient(160deg,rgba(255,255,255,0.13),rgba(255,255,255,0.05))!important;
+        -webkit-backdrop-filter:blur(22px) saturate(160%);backdrop-filter:blur(22px) saturate(160%);
+        border:1px solid var(--glass-edge)!important;
+        box-shadow:inset 0 1px 0 var(--glass-hi),0 10px 30px rgba(5,3,25,0.35)!important}
+      /* cards inside cards: a lighter wash, no second blur */
+      :root[data-theme="glass"] main [style*="background: var(--surface)"] [style*="background: var(--surface)"],
+      :root[data-theme="glass"] [role="dialog"] [style*="background: var(--surface)"] [style*="background: var(--surface)"]{
+        background:rgba(255,255,255,0.06)!important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none!important;border-color:rgba(255,255,255,0.14)!important}
+      :root[data-theme="glass"] main [style*="background: var(--surface-2)"]{background:rgba(255,255,255,0.06)!important}
+      :root[data-theme="glass"] input,:root[data-theme="glass"] select,:root[data-theme="glass"] textarea{background-color:rgba(255,255,255,0.08)!important;border-color:rgba(255,255,255,0.22)!important;color:var(--ink)}
+      :root[data-theme="glass"] select option{background:#1d1a4d;color:#f8f7ff}
+      /* statement cards: tinted glass, violet into blue */
+      :root[data-theme="glass"] [style*="background: var(--navy)"]{
+        background:linear-gradient(135deg,rgba(139,92,246,0.55) 0%,rgba(79,70,229,0.42) 50%,rgba(14,165,233,0.35) 100%)!important;
+        -webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);
+        border:1px solid rgba(255,255,255,0.28)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,0.35),0 14px 40px rgba(76,29,149,0.45)!important}
+      :root[data-theme="glass"] [style*="background: var(--navy)"] button{background:rgba(255,255,255,0.16)!important;border:1px solid rgba(255,255,255,0.3)!important}
+      :root[data-theme="glass"] [style*="background: var(--navy)"] [style*="color: rgb(124, 147, 179)"]{color:#e9e6ff!important}
+      /* header, sidebar and bottom bar are glass too */
+      :root[data-theme="glass"] .app-header{background:rgba(255,255,255,0.07)!important;-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);border-bottom:1px solid rgba(255,255,255,0.16)!important;box-shadow:none!important}
+      :root[data-theme="glass"] .app-nav{background:rgba(20,16,60,0.45)!important;-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border-top:1px solid rgba(255,255,255,0.18)!important}
+      :root[data-theme="glass"] .app-sidebar{border-right:1px solid rgba(255,255,255,0.16)}
+      :root[data-theme="glass"] .app-sidebar > div:nth-child(2){background:rgba(18,14,56,0.38)!important}
+      @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+        :root[data-theme="glass"] main [style*="background: var(--surface)"]{background:rgba(40,35,100,0.92)!important}
+        :root[data-theme="glass"] .app-nav{background:rgba(20,16,60,0.95)!important}
+      }
+      :root[data-theme="glass"] [style*="--num-font"]{font-weight:500!important}
+      :root[data-theme="glass"] [style*="--num-font"]:is([style*="font-size: 2"],[style*="font-size: 3"]){font-weight:600!important}
 
       /* ── Flagship ── inspired by British Airways' design language (not
          its name, logo or ribbon): a deep navy sidebar and statement cards,
