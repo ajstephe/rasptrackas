@@ -3,7 +3,8 @@ import { deductionsFor } from './lib/deductions.js';
 import AnnualStatement from './components/AnnualStatement.jsx';
 import { themeInSeason, SEASONAL_THEMES, seasonKey, rememberPreSeasonTheme, preSeasonTheme, seasonNoticeSeen, markSeasonNoticeSeen } from './seasonal.js';
 import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback, lazy, Suspense } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
+import { TX_STYLES, txStyleNow, setTxStyleNow, txSpeedNow, setTxSpeedNow, txLabEnabled, TransitionLab } from './components/TransitionLab.jsx';
 // @supabase/supabase-js is dynamically imported inside App() itself (see
 // hasSupabaseConfig / the supabase state below) rather than statically here.
 // Sign-in is mandatory in this build (no local-only bypass — see the
@@ -1019,9 +1020,41 @@ export default function App() {
   // thing people actually open this app to do most — instead of always
   // landing on Home first. iOS has no equivalent (Safari doesn't support
   // manifest shortcuts at all), so this only ever fires on Android.
-  const [tab,          setTab]          = useState(()=>
+  const [tab,          setTabRaw]       = useState(()=>
     new URLSearchParams(window.location.search).get('shortcut')==='log' ? 'add' : 'dashboard'
   );
+  // ── page transitions ────────────────────────────────────────────────────
+  // Every tab change goes through here. 'nudge' and 'cascade' are plain CSS
+  // entrances on the incoming tab (tabAnimClass below). 'glide', 'depth'
+  // and 'swipe' use the View Transitions API so the outgoing page animates
+  // out at the same time: the browser snapshots the old page, React renders
+  // the new one synchronously inside the callback (flushSync), and CSS
+  // keyed on html[data-tx] animates the two snapshots. Browsers without the
+  // API, or with reduced motion on, just switch (with the nudge entrance).
+  const [txStyle, setTxStyleState] = useState(txStyleNow);
+  const [txSpeed, setTxSpeedState] = useState(txSpeedNow);
+  const txStyleRef = useRef(txStyle); txStyleRef.current = txStyle;
+  const tabNowRef = useRef(tab); tabNowRef.current = tab;
+  const setTab = useCallback((next) => {
+    const from = tabNowRef.current;
+    const to = typeof next === 'function' ? next(from) : next;
+    if (to === from) return;
+    const style = txStyleRef.current;
+    const vt = TX_STYLES[style]?.vt && typeof document !== 'undefined' && document.startViewTransition && !prefersReducedMotion();
+    if (!vt) { setTabRaw(to); return; }
+    const root = document.documentElement;
+    const a = NAV_TABS.findIndex(t=>t.id===from), b = NAV_TABS.findIndex(t=>t.id===to);
+    root.dataset.tx = style;
+    root.dataset.txDir = b < a ? 'back' : 'fwd';
+    tabNowRef.current = to;
+    try {
+      const tr = document.startViewTransition(() => { flushSync(() => setTabRaw(to)); });
+      tr.finished.finally(() => { if (root.dataset.tx === style) { delete root.dataset.tx; delete root.dataset.txDir; } });
+    } catch (_) { delete root.dataset.tx; delete root.dataset.txDir; setTabRaw(to); }
+  }, []);
+  useEffect(() => { document.documentElement.style.setProperty('--tx-k', String(txSpeed)); }, [txSpeed]);
+  const chooseTxStyle = (v) => { setTxStyleNow(v); setTxStyleState(v); };
+  const chooseTxSpeed = (v) => { setTxSpeedNow(v); setTxSpeedState(v); };
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('shortcut')) {
       window.history.replaceState({}, '', window.location.pathname);
@@ -1049,7 +1082,12 @@ export default function App() {
   if (tab !== tabAnimState.forTab) {
     const newIdx = NAV_TABS.findIndex(t=>t.id===tab);
     const oldIdx = NAV_TABS.findIndex(t=>t.id===tabAnimState.forTab);
-    setTabAnimState({ forTab: tab, cls: newIdx===oldIdx ? 'fi' : (newIdx>oldIdx ? 'fi-right' : 'fi-left') });
+    const nudge = newIdx===oldIdx ? 'fi' : (newIdx>oldIdx ? 'fi-right' : 'fi-left');
+    // View-transition styles animate the whole page themselves, so the tab
+    // gets no entrance of its own (unless the browser fell back to a plain
+    // switch, when data-tx was never set).
+    const vtRunning = TX_STYLES[txStyle]?.vt && typeof document !== 'undefined' && document.documentElement.dataset.tx;
+    setTabAnimState({ forTab: tab, cls: vtRunning ? '' : txStyle==='cascade' ? 'tx-cascade' : nudge });
   }
   const tabAnimClass = tabAnimState.cls;
   const [entries,      setEntries]      = useState(()=>migrateEntries(dualRead(KEYS.entries,[])));
@@ -5062,8 +5100,66 @@ export default function App() {
         @keyframes fiLeft{
           0%{opacity:0;transform:translateX(-16px)}6.3%{opacity:0.304;transform:translateX(-14.027px)}12.5%{opacity:0.539;transform:translateX(-10.79px)}18.8%{opacity:0.714;transform:translateX(-7.774px)}25%{opacity:0.838;transform:translateX(-5.653px)}31.3%{opacity:0.919;transform:translateX(-3.837px)}37.5%{opacity:0.968;transform:translateX(-2.56px)}43.8%{opacity:0.991;transform:translateX(-1.688px)}50%{opacity:0.999;transform:translateX(-1.106px)}56.3%{opacity:1;transform:translateX(-0.718px)}62.5%{opacity:1;transform:translateX(-0.466px)}68.8%{opacity:1;transform:translateX(-0.301px)}75%{opacity:1;transform:translateX(-0.205px)}81.3%{opacity:1;transform:translateX(-0.131px)}87.5%{opacity:1;transform:translateX(-0.085px)}93.8%{opacity:1;transform:translateX(-0.054px)}100%{opacity:1;transform:translateX(0)}
         }
-        .fi-right{animation:fiRight 0.262s linear}
-        .fi-left{animation:fiLeft 0.262s linear}
+        .fi-right{animation:fiRight calc(0.262s*var(--tx-k)) linear}
+        /* ── page transitions (see setTab) ─────────────────────────────────
+             --tx-k scales every duration (Transition Lab's speed control;
+             1 normally). The page itself is its own view-transition layer;
+             header, bottom nav and sidebar get their own names so they sit
+             still above it (later in the DOM paints on top) instead of
+             cross-fading with the rest of the root. */
+        :root{--tx-k:1}
+        html[data-tx] .tx-page{view-transition-name:tx-page}
+        html[data-tx] .tx-header{view-transition-name:tx-header}
+        html[data-tx] .tx-nav{view-transition-name:tx-nav}
+        html[data-tx] .tx-side{view-transition-name:tx-side}
+        html[data-tx] .tx-lab{view-transition-name:tx-lab}
+        html[data-tx]::view-transition-old(tx-lab){opacity:0}
+        html[data-tx]::view-transition-old(tx-lab),html[data-tx]::view-transition-new(tx-lab){animation:none}
+        html[data-tx]::view-transition-old(root),html[data-tx]::view-transition-new(root),
+        html[data-tx]::view-transition-old(tx-header),html[data-tx]::view-transition-new(tx-header),
+        html[data-tx]::view-transition-old(tx-nav),html[data-tx]::view-transition-new(tx-nav),
+        html[data-tx]::view-transition-old(tx-side),html[data-tx]::view-transition-new(tx-side){animation:none}
+        html[data-tx]::view-transition-old(root),html[data-tx]::view-transition-old(tx-header),
+        html[data-tx]::view-transition-old(tx-nav),html[data-tx]::view-transition-old(tx-side){opacity:0}
+        html[data-tx]::view-transition-group(tx-page){animation:none}
+        html[data-tx]::view-transition-image-pair(tx-page){isolation:auto}
+        /* Glide: the old page drifts out one way as the new one glides in
+           from the other, following the nav order. */
+        @keyframes txGlideOutF{to{opacity:0;transform:translateX(-36px)}}
+        @keyframes txGlideOutB{to{opacity:0;transform:translateX(36px)}}
+        @keyframes txGlideInF{from{opacity:0;transform:translateX(48px)}}
+        @keyframes txGlideInB{from{opacity:0;transform:translateX(-48px)}}
+        html[data-tx=glide]::view-transition-old(tx-page){animation:txGlideOutF calc(180ms*var(--tx-k)) cubic-bezier(.4,0,1,1) both}
+        html[data-tx=glide]::view-transition-new(tx-page){animation:txGlideInF calc(380ms*var(--tx-k)) cubic-bezier(.16,1,.3,1) calc(70ms*var(--tx-k)) both}
+        html[data-tx=glide][data-tx-dir=back]::view-transition-old(tx-page){animation-name:txGlideOutB}
+        html[data-tx=glide][data-tx-dir=back]::view-transition-new(tx-page){animation-name:txGlideInB}
+        /* Depth: the old page sinks back and softens while the new one rises
+           up to meet you, like cards on a stack. */
+        @keyframes txDepthOut{to{opacity:0;transform:scale(.94);filter:blur(3px)}}
+        @keyframes txDepthIn{from{opacity:0;transform:translateY(22px) scale(.985)}}
+        html[data-tx=depth]::view-transition-old(tx-page){animation:txDepthOut calc(240ms*var(--tx-k)) cubic-bezier(.4,0,1,1) both}
+        html[data-tx=depth]::view-transition-new(tx-page){animation:txDepthIn calc(440ms*var(--tx-k)) cubic-bezier(.16,1,.3,1) calc(90ms*var(--tx-k)) both}
+        /* Swipe: both pages move together, full width, like flicking
+           between screens in a native app. */
+        @keyframes txSwipeOutF{to{transform:translateX(-100%)}}
+        @keyframes txSwipeOutB{to{transform:translateX(100%)}}
+        @keyframes txSwipeInF{from{transform:translateX(100%)}}
+        @keyframes txSwipeInB{from{transform:translateX(-100%)}}
+        html[data-tx=swipe]::view-transition-old(tx-page){animation:txSwipeOutF calc(420ms*var(--tx-k)) cubic-bezier(.32,.72,0,1) both}
+        html[data-tx=swipe]::view-transition-new(tx-page){animation:txSwipeInF calc(420ms*var(--tx-k)) cubic-bezier(.32,.72,0,1) both}
+        html[data-tx=swipe][data-tx-dir=back]::view-transition-old(tx-page){animation-name:txSwipeOutB}
+        html[data-tx=swipe][data-tx-dir=back]::view-transition-new(tx-page){animation-name:txSwipeInB}
+        /* Cascade: no page-level move — the cards drop in one after another. */
+        @keyframes txRise{from{opacity:0;transform:translateY(14px) scale(.99)}}
+        .tx-cascade>*{animation:txRise calc(420ms*var(--tx-k)) cubic-bezier(.16,1,.3,1) both}
+        .tx-cascade>*:nth-child(2){animation-delay:calc(45ms*var(--tx-k))}
+        .tx-cascade>*:nth-child(3){animation-delay:calc(90ms*var(--tx-k))}
+        .tx-cascade>*:nth-child(4){animation-delay:calc(135ms*var(--tx-k))}
+        .tx-cascade>*:nth-child(5){animation-delay:calc(180ms*var(--tx-k))}
+        .tx-cascade>*:nth-child(6){animation-delay:calc(225ms*var(--tx-k))}
+        .tx-cascade>*:nth-child(7){animation-delay:calc(270ms*var(--tx-k))}
+        .tx-cascade>*:nth-child(n+8){animation-delay:calc(310ms*var(--tx-k))}
+        .fi-left{animation:fiLeft calc(0.262s*var(--tx-k)) linear}
         @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
         @keyframes su{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
         /* No transform here (there used to be a scale(1.012) pulse) — this
@@ -5322,6 +5418,7 @@ export default function App() {
           .claim-in{animation-duration:0.001ms}
           .fi-right{animation-duration:0.001ms}
           .fi-left{animation-duration:0.001ms}
+          .tx-cascade>*{animation:none}
           .save-pulse{animation-duration:0.001ms}
           .save-pulse-idle{animation-duration:0.001ms}
           .badge-pop{animation-duration:0.001ms}
@@ -5437,7 +5534,7 @@ export default function App() {
       <div className="no-print"><ToastStack toasts={toasts} onDismiss={dismissToast} isWide={isWide}/></div>
 
       {/* ── header ── */}
-      <header className="no-print app-header" style={S.hdr}>
+      <header className="no-print app-header tx-header" style={S.hdr}>
         <div style={{display:'flex',alignItems:'center',gap:'8px',minWidth:0}}>
           <ClockCashIcon width={28} height={19}/>
           <div style={{display:'flex',flexDirection:'column',lineHeight:1.2,minWidth:0,overflow:'hidden'}}>
@@ -5652,7 +5749,7 @@ export default function App() {
           <span style={{fontSize:'11px',fontWeight:800,color:pullArmed?BRASS:'var(--muted)',transition:pullColorTransition}}>{pullArmed?'Release to sync':'Pull to sync'}</span>
         </div>
       )}
-      <main ref={mainRef} className="no-print" style={{...S.main, paddingTop:pullY||undefined}}>
+      <main ref={mainRef} className="no-print tx-page" style={{...S.main, paddingTop:pullY||undefined}}>
       <TabErrorBoundary key={tab}>
       <Suspense fallback={<div style={{display:'flex',alignItems:'center',justifyContent:'center',minHeight:'50vh'}}><div className="tab-spinner"/></div>}>
 
@@ -6253,8 +6350,11 @@ export default function App() {
            shift, so it retires permanently the moment entries stops being
            empty rather than pulsing on every visit to every other tab for
            the life of the app. */}
+      {txLabEnabled()&&gateStyle!=='full'&&(
+        <TransitionLab txStyle={txStyle} txSpeed={txSpeed} onStyle={chooseTxStyle} onSpeed={chooseTxSpeed} tab={tab} setTab={setTab} isWide={isWide}/>
+      )}
       {(()=>{ const showAddNudge = entries.length===0; return (
-      <nav ref={setNavEl} className="no-print app-nav" style={{...S.nav, display:(isWide||gateStyle==='full')?'none':'flex'}}>
+      <nav ref={setNavEl} className="no-print app-nav tx-nav" style={{...S.nav, display:(isWide||gateStyle==='full')?'none':'flex'}}>
         <div className="nav-pill" style={{left:navPillRect.left+'px', width:navPillRect.width+'px'}}/>
         {NAV_TABS.map(t=>(
           <button key={t.id} ref={el=>navBtnRefs.current[t.id]=el} onClick={gateStyle && t.id!=='dashboard' ? ()=>addToast('Finish setting up first: rank, pay point and deductions','warn') : ()=>leaveEditThen(()=>{ setPayslipPreview(null); setFySummaryYear(null); setFySummaryPrintMode(false); if(t.id==='add' && formIsBlank(form) && !editing) { setForm({...blankForm,date:todayStr}); } if(t.id==='months'&&defaultBreakdownView==='list') { setExpanded(currPeriodIdx>=0?PAY_PERIODS[currPeriodIdx].month:null); snapToActiveMonth(false,140); } setTab(t.id); })} aria-current={tab===t.id?'page':undefined} style={{...S.nBtn(tab===t.id,t.id==='add'),position:'relative'}}>
@@ -6287,7 +6387,7 @@ export default function App() {
            position, since S.wrap keeps its own scroll/height behavior
            unchanged rather than being restructured into a row layout. ── */}
       {isWide&&(
-        <div className="no-print app-sidebar" style={{position:'fixed',top:0,left:0,bottom:0,width:'calc(230px + env(safe-area-inset-left, 0px))',paddingLeft:'env(safe-area-inset-left, 0px)',boxSizing:'border-box',zIndex:30,overflow:'hidden'}}>
+        <div className="no-print app-sidebar tx-side" style={{position:'fixed',top:0,left:0,bottom:0,width:'calc(230px + env(safe-area-inset-left, 0px))',paddingLeft:'env(safe-area-inset-left, 0px)',boxSizing:'border-box',zIndex:30,overflow:'hidden'}}>
           {/* Vibrancy material — a translucent, blurred navy over a soft
               glow tinted to whichever tab is active, rather than a flat
               fill. Nothing else sits behind this fixed column to blur (it's
