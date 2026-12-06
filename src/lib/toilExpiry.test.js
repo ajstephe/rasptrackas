@@ -77,3 +77,17 @@ describe('expired TOIL in pay', () => {
     y.forEach((pb, k) => { if (k !== i) expect(pb.monthGross).toBeCloseTo(base[k].monthGross, 2); });
   });
 });
+
+describe('TOIL booked for the future', () => {
+  it('cannot come from TOIL that will have expired by then, so the expiry still shows', () => {
+    const [b] = toilExpiry({ earned: [{ id: 'a', date: '2026-09-01', hours: 8, ratePerHour: 20 }], taken: [{ id: 't', date: '2027-01-10', hours: 8 }], today: '2026-11-20' });
+    expect(b.status).toBe('active');
+    expect(b.left).toBe(8);
+    expect(b.expiresOn).toBe('2026-12-01');
+  });
+  it('is taken from a batch that is still valid on that day', () => {
+    const [b] = toilExpiry({ earned: [{ id: 'a', date: '2026-09-01', hours: 8, ratePerHour: 20 }], taken: [{ id: 't', date: '2026-11-25', hours: 3 }], today: '2026-11-20' });
+    expect(b.status).toBe('active');
+    expect(b.left).toBe(5);
+  });
+});

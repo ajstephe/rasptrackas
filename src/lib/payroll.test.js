@@ -394,3 +394,14 @@ describe('police pension opt-out', () => {
     y.forEach(pb => expect(pb.periodPension).toBe(0));
   });
 });
+
+describe('P45 when leaving before the April payday', () => {
+  const run = s => buildPayYear({ periods: PERIODS, entries: [], settings: { ...SETTINGS, ...s }, svcData: SVC });
+  it('counts the P45 from April, even though no month was paid by the old force', () => {
+    const base = run({});
+    const y = run({ forceMove: { on:true, leaving:'2026-04-15', pay:3000, tax:400 } });
+    const total = a => a.reduce((s,pb)=>s+pb.monthTax,0);
+    // 3,000 more taxable pay at 20%, less the 400 already paid on the P45.
+    expect(total(y) - total(base)).toBeCloseTo(3000*0.2 - 400, 0);
+  });
+});

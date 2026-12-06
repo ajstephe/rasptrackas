@@ -5,6 +5,8 @@
 // (statementPdf below) both draw from it, so they always agree.
 import { deductionFor, deductionsFor } from './deductions.js';
 import { taperExtra } from './tax.js';
+import { paidByPreviousForce, p45ForTaxYear } from './forceMove.js';
+import { getUKTaxYearStart } from './payPeriods.js';
 import { fmtGBP, fmtHrs } from './format.js';
 import { createPdf, A4, wrap, textWidth } from './pdfDoc.js';
 
@@ -55,7 +57,7 @@ export function buildStatement({ months, settings, calcEntry, todayStr, yearLabe
   const foot = [...(split ? [{ label: 'Paid to date', t: tPaid }] : []), { label: totalLabel, t: tAll, band: true }];
 
   const dedList = (Array.isArray(settings.deductions) ? settings.deductions : [])
-    .map(d => ({ name: d.name || 'Deduction', when: d.when, total: sum(rows, r => deductionFor(d, r.month)) }))
+    .map(d => ({ name: d.name || 'Deduction', when: d.when, total: sum(rows, r => paidByPreviousForce(settings, r.month) ? 0 : deductionFor(d, r.month)) }))
     .filter(d => d.total > 0);
 
   const earnings = [
@@ -86,13 +88,17 @@ export function buildStatement({ months, settings, calcEntry, todayStr, yearLabe
 
   // Notes for a tax return, including where the year sits against the
   // thresholds (taxable pay = pay after pension and salary sacrifice).
-  const ani = tAll.taxable;
+  // A P45 from another force this tax year counts towards the year's
+  // taxable pay too, though it's not in these months.
+  const p45 = !single && rows.length ? p45ForTaxYear(settings, getUKTaxYearStart(rows[0].payDate)) : null;
+  const ani = r2(tAll.taxable + (p45 ? p45.pay : 0));
   const notes = [];
+  if (p45) notes.push(['Previous force', `Includes ${fmtGBP(p45.pay)} taxable pay from your P45 (tax already paid on it: ${fmtGBP(p45.tax)}), which isn't in the monthly figures above.`]);
   if (!single) {
     const band = ani <= 50270 ? `All in the basic rate, ${whole(50270 - ani)} below the 40% threshold.`
       : ani <= 100000 ? `About ${whole(Math.min(ani, 125140) - 50270)} is in the 40% band. Personal pension contributions or Gift Aid in that band get 40% relief through Self Assessment. ${whole(100000 - ani)} below £100,000.`
       : `${whole(ani - 100000)} over £100,000. See the £100k+ calculator above.`;
-    notes.push(['Tax position', `Taxable pay of ${fmtGBP(ani)}${hasForecast ? ' (full year, forecast months included)' : ''}. ${band}`]);
+    notes.push(['Tax position', `Taxable pay of ${fmtGBP(ani)}${p45 ? ' including your P45' : ''}${hasForecast ? ' (full year, forecast months included)' : ''}. ${band}`]);
     if (ani > 60000) notes.push(['Child Benefit', `Over £60,000: if you or a partner claim Child Benefit and you're the higher earner, ${ani < 80000 ? 'part of it (1% for every £200 over)' : 'all of it'} is repaid through Self Assessment.`]);
   }
   notes.push(['Pension', `${fmtGBP(tAll.pension)} of police pension contributions came off before tax (a net pay arrangement), so relief is already given. These are member contributions, not the pension input amount; for the annual allowance, use the scheme's Pension Savings Statement.`]);
@@ -132,7 +138,11 @@ export function buildStatement({ months, settings, calcEntry, todayStr, yearLabe
     };
   }
 
+  // The tax code(s) the figures were worked out on.
+  const codes = [...new Set(months.map(pb => pb.taxCode).filter(Boolean))];
+  const taxCodeText = codes.length ? `Tax code ${codes.join(', then ')}` : 'Tax code 1257L';
   return {
+    taxCodeText,
     taper100k,
     rows, paidRows, single, hasForecast, split, tPaid, tAll, show, cols, foot, dedList, earnings, deductions,
     overview, overviewLabel, notes, yearLabel, rangeLabel, todayStr,
@@ -201,7 +211,7 @@ export function statementPdf(s) {
   pdf.text(M, y + 7, s.kicker.toUpperCase(), { size: 7, bold: true, color: FAINT });
   pdf.text(M, y + 27, s.title, { size: 18, bold: true });
   pdf.text(M, y + 41, s.rangeLabel, { size: 8.5, color: MUTED });
-  [[`${s.rank}, pay point ${s.service}`, true], ['Tax code 1257L (assumed), cumulative', false], [`Prepared ${fmtLong(s.todayStr)}`, false]]
+  [[`${s.rank}, pay point ${s.service}`, true], [s.taxCodeText || 'Tax code 1257L', false], [`Prepared ${fmtLong(s.todayStr)}`, false]]
     .forEach(([t, b], i) => pdf.text(A4.w - M, y + 8 + i * 11, t, { size: 8, color: b ? INK : MUTED, bold: b, align: 'right' }));
   y += 52; pdf.line(M, y, A4.w - M, y, { width: 1.5, color: INK }); y += 10;
 
@@ -328,7 +338,7 @@ export function statementPdf(s) {
   });
 
   y += 10; room(40); pdf.line(M, y, A4.w - M, y, { color: RULE }); y += 6;
-  para('Prepared from the records kept in Overtime & Shift Tracker. Not an official payslip or P60. Tax is worked out as payroll does, on tax code 1257L, cumulatively month by month, at England, Wales and NI rates; NI is on each month’s pay. A different tax code, benefits in kind, other income or a missed claim will change the figures, so the payslips and P60 are the final word.', M, CW, { size: 7, color: FAINT });
+  para(`Prepared from the records kept in Overtime & Shift Tracker. Not an official payslip or P60. Tax is worked out as payroll does, on ${(s.taxCodeText || 'Tax code 1257L').replace(/^Tax code /, 'tax code ')}, month by month, at England, Wales and NI rates; NI is on each month’s pay. A different tax code, benefits in kind, other income or a missed claim will change the figures, so the payslips and P60 are the final word.`, M, CW, { size: 7, color: FAINT });
 
   pdf.eachPage((i, count) => {
     pdf.text(M, A4.h - 24, s.title, { size: 7, color: FAINT });

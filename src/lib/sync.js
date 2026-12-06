@@ -385,6 +385,12 @@ export function trackPending(pending, prevJson, items, lastSyncedMap) {
 // edit to one of those goes back up as an upsert.
 export function pushModeFor(item, lastSyncedMap, isWithinCloudRetention) {
   if (!lastSyncedMap.has(item.id)) return 'upsert';
+  // A row last synced with a date outside the retention window may have been
+  // pruned from the server on purpose, so it goes up as an upsert even if
+  // its date has since been moved inside the window.
+  let prevDate = null;
+  try { prevDate = JSON.parse(lastSyncedMap.get(item.id))?.date || null; } catch (_) {}
+  if (prevDate && !isWithinCloudRetention(prevDate)) return 'upsert';
   return !item.date || isWithinCloudRetention(item.date) ? 'update' : 'upsert';
 }
 

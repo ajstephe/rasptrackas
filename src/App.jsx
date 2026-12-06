@@ -538,7 +538,7 @@ function AuthScreens({ supabase, addToast, toasts, dismissToast, setAuthFlowBusy
     // goes on to recovery-word setup.
     let keyRow, keyErr;
     try { ({ data: keyRow, error: keyErr } = await supabase.from('user_keys')
-      .select('wrapped_dek, kek_salt, kek_iterations')
+      .select('wrapped_dek, kek_salt, kek_iterations, wrapped_dek_recovery')
       .eq('user_id', data.user.id).maybeSingle()); }
     catch (e) { keyErr = e; }
     if (keyErr) {
@@ -558,12 +558,15 @@ function AuthScreens({ supabase, addToast, toasts, dismissToast, setAuthFlowBusy
       setBusy(false);
       setPassword('');
       if (onUnlocked) onUnlocked(dek);
+      if (onRecoveryComplete) onRecoveryComplete();
     } catch (e) {
-      // Password was accepted by Supabase Auth but couldn't unwrap the data
-      // key — should only happen if the row's been corrupted or tampered
-      // with, not from a normal wrong-password case (that fails at
-      // signInWithPassword, above, before this point is ever reached).
+      // Password accepted but the data key won't open with it. That happens
+      // when a password reset was left before the recovery word step (a
+      // reload, or the app closed). The recovery word still opens it, and
+      // handleRecoveryUnlock then locks it under this password, so offer
+      // that rather than leaving them stuck.
       setBusy(false);
+      if (keyRow.wrapped_dek_recovery) { setRecoveryWord(''); setNoRecoveryWarning(false); setScreen('recovery-unlock'); return; }
       setError(`Signed in, but couldn\u2019t unlock your data. Please email ${SUPPORT_EMAIL} rather than trying again.`);
     }
   };
@@ -610,6 +613,8 @@ function AuthScreens({ supabase, addToast, toasts, dismissToast, setAuthFlowBusy
   const cancelRecoverySetup = async () => {
     try { await supabase.auth.signOut(); } catch(_) {}
     if (setAuthFlowBusy) setAuthFlowBusy(false);
+    // Out of the password-reset flow too, so the next sign-in opens the app.
+    if (onRecoveryComplete) onRecoveryComplete();
     setRecoveryWord(''); setRecoveryWord2(''); setWroteItDown(false); setPassword(''); setPassword2(''); setError('');
     setScreen('signin');
   };
@@ -965,7 +970,7 @@ function AuthScreens({ supabase, addToast, toasts, dismissToast, setAuthFlowBusy
         {screen === 'recovery-unlock' && (
           <>
             <div style={{fontSize:'19px',fontWeight:900,letterSpacing:'-0.5px',marginBottom:'6px'}}>Unlock your existing data</div>
-            <div style={{fontSize:'13px',color:'var(--muted)',lineHeight:1.5,marginBottom:'18px',fontWeight:600}}>Your password's been reset. Enter your recovery word to restore access to your previous shifts and TOIL.</div>
+            <div style={{fontSize:'13px',color:'var(--muted)',lineHeight:1.5,marginBottom:'18px',fontWeight:600}}>Your password's changed, so enter your recovery word to unlock your shifts and TOIL. You'll only need to do this once.</div>
             <label htmlFor="as-ru" style={AS.label}>Recovery word</label>
             <input id="as-ru" style={AS.input} type="text" placeholder="Enter your recovery word" autoComplete="off" autoCapitalize="off" spellCheck={false} value={recoveryWord} onChange={e=>setRecoveryWord(e.target.value)}/>
             {error && <div role="alert" style={AS.err}>{error}</div>}
@@ -2238,6 +2243,10 @@ export default function App() {
         // against the current in-memory item via itemsRef (kept live by a
         // sibling effect) rather than a stale closed-over value.
         const current = itemsRef.current.find(it => it.id === row.id);
+        // Synced before but gone from this device: deleted here, with the
+        // delete still on its way up. Don't bring it back (the pull paths
+        // skip this case too).
+        if (!current && lastSyncedRef.current.has(row.id)) return;
         if (!hasNoPendingLocalEdit(current, lastSyncedRef.current.get(row.id))) return;
         // Same checks the pull paths run: a row that fails them would
         // otherwise go in as `undefined` (or malformed) and crash the app.
@@ -3031,7 +3040,7 @@ export default function App() {
   // The pay month record for any date, in any pay year — this year's comes
   // straight from totals; other years are built the first time they're asked
   // for (a late claim across the year end, or an archived year's export).
-  const otherPayYears = useMemo(()=>new Map(),[entries, settings]);
+  const otherPayYears = useMemo(()=>new Map(),[entries, settings, toilPayEntries]);
   const payYearFor = useCallback(fy=>{
     if (fy===CURRENT_FY_YEAR) return totals.periodBreakdown;
     if (!otherPayYears.has(fy)) otherPayYears.set(fy, buildPayYear({ periods: generateFYPeriods(fy), entries: [...entries, ...toilPayEntries], settings }));
@@ -4947,8 +4956,11 @@ export default function App() {
       const rows = [...rowsBy.values()].sort((a,b)=>a.date.localeCompare(b.date));
       rows.forEach(r=>{
         if (seen.has(r.id)) return;
+        // Expired TOIL paid as overtime has a row of its own but isn't a shift.
+        const e = entries.find(x=>x.id===r.id);
+        if (!e) return;
         seen.add(r.id);
-        const c = calcEntry(entries.find(x=>x.id===r.id));
+        const c = calcEntry(e);
         totalHrs += c.h1+c.h2+c.h3;
       });
       return { ...p, entries: rows, gross: pb.combinedGross, net: pb.combinedNet };

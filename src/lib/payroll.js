@@ -116,7 +116,7 @@ export const pensionOptedOut = (settings, month) => {
 // month's overtime and PA. `svcData` pins one pay point (tests); otherwise
 // each month uses the pay point in force on its pay date.
 export const runPayYear = ({ periods, settings, svcData, money }) => {
-  let cum = 0, taxToDate = 0, wasPrevForce = false;
+  let cum = 0, taxToDate = 0, p45Applied = false;
   const baseCum = [0,0,0];   // salary, London Weighting, London Allowance, each after its pension
   let baseTax = [0,0,0];     // tax to date on the salary, then salary + LW, then all three
   return periods.map((p,i)=>{
@@ -130,8 +130,9 @@ export const runPayYear = ({ periods, settings, svcData, money }) => {
     const prevForce = paidByPreviousForce(settings, p.month);
     const m0 = monthlyPay(svc, payDate);
     const m = prevForce ? { ...m0, salary:0, lw:0, la:0, base:0, pensionable:0, laParts:{ la1:0, la2:0, laVar:0 } } : m0;
-    if (!prevForce && wasPrevForce) { const p45 = p45For(settings, p.month); if (p45) { cum = p45.pay; taxToDate = p45.tax; } }
-    wasPrevForce = prevForce;
+    // The P45 joins pay and tax to date from the first month this force pays,
+    // including April when they left between 6 April and the April payday.
+    if (!prevForce && !p45Applied) { const p45 = p45For(settings, p.month); if (p45) { cum = p45.pay; taxToDate = p45.tax; p45Applied = true; } }
     // Opted out of the police pension: nothing taken, so no tax relief on it either.
     const pensionOut = pensionOptedOut(settings, p.month);
     const pensionRate = svc && !pensionOut ? pensionTierRate(m.annualPensionable) : 0;

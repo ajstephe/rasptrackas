@@ -558,6 +558,10 @@ describe('pushModeFor', () => {
   it('keeps the upsert for rows pruned from the cloud for age', () => {
     expect(pushModeFor({ id: 'old', date: '2023-05-01' }, synced, within)).toBe('upsert');
   });
+  it('keeps the upsert when a pruned row has its date moved into the window', () => {
+    const m = new Map([['p', JSON.stringify({ id: 'p', date: '2023-05-01' })]]);
+    expect(pushModeFor({ id: 'p', date: '2026-05-01' }, m, within)).toBe('upsert');
+  });
 });
 
 describe('wipeAction', () => {

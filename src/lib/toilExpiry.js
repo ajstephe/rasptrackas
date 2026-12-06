@@ -38,7 +38,9 @@ export const toilExpiry = ({ earned, taken, today }) => {
   const ev = [
     ...batches.map(b => ({ d: b.date, k: 0, b })),
     ...taken.map(t => ({ d: t.date, k: 1, t })),
-    ...batches.filter(b => b.expiresOn < today).map(b => ({ d: b.expiresOn, k: 2, b })),
+    // Every batch's expiry, future ones too, so TOIL booked for after a batch
+    // expires can't be taken from it.
+    ...batches.map(b => ({ d: b.expiresOn, k: 2, b })),
   ].sort((a, b) => a.d.localeCompare(b.d) || a.k - b.k);
   const open = [];
   let deficit = 0;   // taken beyond what was available, cleared by later TOIL
@@ -55,8 +57,11 @@ export const toilExpiry = ({ earned, taken, today }) => {
     }
     for (let i = open.length - 1; i >= 0; i--) if (open[i].left <= EPS && (open[i].expiredHours > 0 || open[i].used >= open[i].hours - EPS)) open.splice(i, 1);
   }
+  // For a batch that hasn't expired yet, `expiredHours` is what will expire
+  // unused once any TOIL already booked has been taken: that's what's left.
   return batches.map(b => {
     const expired = b.expiresOn < today;
+    if (!expired) { b.left = b.expiredHours; b.expiredHours = 0; }
     const paid = Math.round(b.expiredHours * (b.ratePerHour || 0) * 100 + 1e-6) / 100;
     return {
       ...b,

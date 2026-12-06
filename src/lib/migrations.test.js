@@ -237,3 +237,14 @@ describe('police pension opt-out setting', () => {
     expect(migrateSettings({ rank:'Constable', service:'PC 4' }).pensionOptOut).toBeUndefined();
   });
 });
+
+describe('pension opt-out changes', () => {
+  it('keeps the latest change for each month and the most recent 12', () => {
+    const many = Array.from({ length: 14 }, (_, i) => ({ from: 'December 2026', out: i % 2 === 0 }));
+    expect(migrateSettings({ rank:'Constable', service:'PC 4', pensionOptOut: many }).pensionOptOut).toEqual([{ from:'December 2026', out:false }]);
+    const months = ['April','May','June','July','August','September','October','November','December','January','February','March','April','May'].map((m,i)=>({ from:`${m} ${i<9?2026:i<12?2027:2027}`, out: i%2===0 }));
+    const kept = migrateSettings({ rank:'Constable', service:'PC 4', pensionOptOut: months }).pensionOptOut;
+    expect(kept).toHaveLength(12);
+    expect(kept[kept.length-1]).toEqual(months[months.length-1]);
+  });
+});

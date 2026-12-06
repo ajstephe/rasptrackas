@@ -56,3 +56,22 @@ describe('buildStatement', () => {
     expect(svgs[0]).toContain('Earnings and deductions 2026/27');
   });
 });
+
+import { generateFYPeriods } from './payPeriods.js';
+import { buildPayYear } from './payroll.js';
+import { calcEntry as realCalc } from './calc.js';
+
+describe('statement for someone who moved forces', () => {
+  const s0 = { rank:'Constable', service:'PC 4', deductions:[{ id:'a', name:'Police Federation', amount:'25', when:'after' }], forceMove:{ on:true, leaving:'2026-09-25', pay:20000, tax:2500 } };
+  const months = buildPayYear({ periods: generateFYPeriods(2026), entries: [], settings: s0 });
+  const st = buildStatement({ months, settings: s0, calcEntry: e => realCalc(e, s0), todayStr:'2027-04-30', yearLabel:'2026/27', rangeLabel:'' });
+  it('lists deductions only for months this force paid, matching the monthly column', () => {
+    expect(st.dedList[0].total).toBeCloseTo(st.tAll.other, 2);
+  });
+  it('counts the P45 in the tax position', () => {
+    const note = st.notes.find(n => n[0] === 'Previous force');
+    expect(note[1]).toContain('£20,000.00');
+    expect(st.notes.find(n => n[0] === 'Tax position')[1]).toContain('including your P45');
+  });
+  it('names the tax code used', () => expect(st.taxCodeText).toBe('Tax code 1257L'));
+});

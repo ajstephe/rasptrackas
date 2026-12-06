@@ -182,6 +182,8 @@ export function TabCarms({ MONO, BRASS, isWide, carmsOutstanding, carmsFilter, s
     const r = {};
     if (it.otOutstanding && carmsFilter!=='pa' && carmsFilter!=='toil') r.ot = true;
     if (it.paOutstanding && carmsFilter!=='ot' && carmsFilter!=='toil') r.pa = true;
+    // TOIL is submitted with the shift's overtime claim.
+    if (it.toilOutstanding && carmsFilter==='toil') r.ot = true;
     return r;
   };
   const isDone = it => {

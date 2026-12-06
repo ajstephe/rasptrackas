@@ -121,7 +121,9 @@ export function TabSummary({
         <Ico n="cR" s={13} c="var(--quiet)" w={2.2}/>
       </button>
     );
-    const noOT = tierHours.t133+tierHours.t150+tierHours.t200===0 && !(pb.imported>0);
+    // Expired TOIL paid as overtime this month isn't from any shift here.
+    const toilPaid = (pb.parts||[]).filter(x=>x.entry?.toilExpiry).reduce((a,x)=>a+x.amount,0);
+    const noOT = tierHours.t133+tierHours.t150+tierHours.t200===0 && !(pb.imported>0) && toilPaid<0.005;
     const noPA = paCount.PA1+paCount.PA2+paCount.PA3===0;
     // An empty current pay month with claims still to submit from earlier
     // shifts (e.g. the start of a new pay year) points to them, as Months does.
@@ -142,6 +144,10 @@ export function TabSummary({
         {pb.imported>0&&<div style={{padding:'7px 0'}}>
           <div style={{...lineRow,color:'var(--ink)'}}><span>Already paid (entered in More)</span><span style={{fontFamily:MONO}}>{fmt(pb.imported)}</span></div>
           <div style={{fontSize:'10px',fontWeight:700,color:'var(--quiet)',marginTop:'2px'}}>Your share of the overtime figure you entered, spread across these paydays</div>
+        </div>}
+        {toilPaid>0.005&&<div style={{padding:'7px 0'}}>
+          <div style={{...lineRow,color:'var(--ink)'}}><span>TOIL expired, paid as overtime</span><span style={{fontFamily:MONO}}>{fmt(toilPaid)}</span></div>
+          <div style={{fontSize:'10px',fontWeight:700,color:'var(--quiet)',marginTop:'2px'}}>Unused TOIL from an earlier month (see TOIL)</div>
         </div>}
       </div>}
       {!noPA&&<div style={section}>
@@ -292,7 +298,7 @@ export function TabSummary({
     return (
       <div style={{background:'var(--surface-2)',border:'1px solid var(--border-2)',borderRadius:'11px',padding:'9px 12px'}}>
         <div style={{fontSize:'11px',fontWeight:600,color:'var(--quiet)'}}>Shifts worked {fmtD(m.p.start)} – {fmtD(m.p.end)}</div>
-        {ot>0.005&&<>{sec('Overtime',ot,'var(--text-blue-deep)')}{tierLines(m).map(r=><div key={r.lbl}>{lineItem(`${fmtHrs(r.h)} at ${r.lbl}`,fmt(r.g),'var(--muted)')}</div>)}</>}
+        {ot>0.005&&<>{sec('Overtime',ot,'var(--text-blue-deep)')}{tierLines(m).map(r=><div key={r.lbl}>{lineItem(`${fmtHrs(r.h)} at ${r.lbl}`,fmt(r.g),'var(--muted)')}</div>)}{(()=>{ const t=(m.pb.parts||[]).filter(x=>x.entry?.toilExpiry).reduce((a,x)=>a+x.amount,0); return t>0.005&&lineItem('TOIL expired, paid as overtime',fmt(t),'var(--muted)'); })()}</>}
         {pa>0.005&&<>{sec('Protection Allowance',pa,'var(--text-amber-deep)')}{paLines(m).map(r=><div key={r.lbl}>{lineItem(`${r.lbl} × ${r.n}`,fmt(r.g),'var(--muted)')}</div>)}</>}
         {ot<=0.005&&pa<=0.005&&<div style={{fontSize:'12px',fontWeight:600,color:'var(--muted)',marginTop:'5px'}}>Nothing submitted into this pay month yet.</div>}
         {(m.totalToilWorked>0||m.totalToilBanked>0)&&<button type="button" onClick={ev=>{ev.stopPropagation(); setTab('graph');}} className="tap-row" style={{display:'flex',alignItems:'center',gap:'8px',width:'100%',marginTop:'9px',padding:'8px 0 1px',borderTop:'1px solid var(--border-2)',borderLeft:'none',borderRight:'none',borderBottom:'none',background:'none',fontFamily:'inherit',cursor:'pointer',textAlign:'left'}}>

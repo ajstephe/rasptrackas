@@ -71,7 +71,9 @@ export const migrateSettings = s => {
   // in, from a pay month onwards. Anyone with none of these pays into it.
   if (Array.isArray(s.pensionOptOut)) {
     const po = s.pensionOptOut.filter(c => c && typeof c === 'object' && typeof c.from === 'string' && /^[A-Za-z]+ \d{4}$/.test(c.from))
-      .slice(0, 12).map(c => ({ from:c.from, out: c.out !== false }));
+      .map(c => ({ from:c.from, out: c.out !== false }))
+      // One change per month (the latest), keeping the most recent 12.
+      .filter((c, i, a) => !a.slice(i + 1).some(x => x.from === c.from)).slice(-12);
     if (po.length) out.pensionOptOut = po;
   }
   // "Add it later" from setup's moved-forces step: Home reminds them.

@@ -1,6 +1,7 @@
 import { AppSelect } from './AppSelect.jsx';
 import { useState } from 'react';
 import { fmtHrs } from '../lib/format.js';
+import { localDateStr } from '../lib/payPeriods.js';
 import { Ico } from './Icons.jsx';
 import { useCountUp } from '../lib/useCountUp.js';
 
@@ -49,7 +50,7 @@ export function TabToil({ isWide, S, MONO, setDatePickerFor, setDatePickerMonth,
   // overtime in the pay month it expires (lib/toilExpiry.js).
   const upcoming = toilLedger.upcoming || [];
   const expiredRows = toilLedger.expired || [];
-  const today = new Date().toISOString().slice(0,10);
+  const today = localDateStr();
   const daysTo = d => Math.round((new Date(d+'T12:00:00') - new Date(today+'T12:00:00'))/86400000);
   const longDate = d => { const dt = new Date(d+'T12:00:00'); return dt.toLocaleDateString('en-GB', isWide || dt.getFullYear()!==new Date().getFullYear() ? {weekday:'short',day:'numeric',month:'short',year:'numeric'} : {weekday:'short',day:'numeric',month:'short'}); };
   const paidSoFar = expiredRows.reduce((a,r)=>a+(r.paid||0),0);
@@ -88,7 +89,7 @@ export function TabToil({ isWide, S, MONO, setDatePickerFor, setDatePickerMonth,
       <div style={{display:'grid',gridTemplateColumns:'minmax(0,1.4fr) minmax(0,0.8fr) minmax(0,0.8fr)',gap:'8px'}}>
         <label style={{minWidth:0}}><span style={lbl}>Date</span>
           {/* The app's own date picker on every screen, as Log Overtime does. */}
-          <button type="button" onClick={()=>{ setDatePickerMonth((toilTakenForm.date||'').slice(0,7)||new Date().toISOString().slice(0,7)); setDatePickerFor('toil'); }} style={{...field,display:'flex',alignItems:'center',gap:'8px',textAlign:'left',cursor:'pointer',fontFamily:'inherit',fontSize:'14px',fontWeight:700}}>
+          <button type="button" onClick={()=>{ setDatePickerMonth((toilTakenForm.date||'').slice(0,7)||localDateStr().slice(0,7)); setDatePickerFor('toil'); }} style={{...field,display:'flex',alignItems:'center',gap:'8px',textAlign:'left',cursor:'pointer',fontFamily:'inherit',fontSize:'14px',fontWeight:700}}>
               <Ico n="cal" s={14} c="var(--quiet)"/>{toilTakenForm.date ? new Date(toilTakenForm.date+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).replace(/\bSep\b/,'Sept') : 'Choose a date'}
             </button>
         </label>

@@ -779,10 +779,12 @@ export function TabSettings({
               const sorted = [...ch].map((c,i)=>({...c,i})).sort((a,b)=>payDateOf({month:a.from}).localeCompare(payDateOf({month:b.from})));
               const last = sorted[sorted.length-1];
               const nextMonth = () => { const li = last ? PAY_PERIODS.findIndex(p=>p.month===last.from) : -1; return PAY_PERIODS[Math.min(11, Math.max(curIdx, li+1, 0))].month; };
+              // Switching changes things from this pay month on; earlier
+              // months keep whatever they had.
               const pick = (on) => {
                 if (on === !outNow) return;
-                if (!on) setCh([...ch, { from: curMonth, out: true }]);
-                else setCh(ch.length===1 ? [] : [...ch, { from: curMonth, out: false }]);
+                const rest = ch.filter(c=>c.from!==curMonth);
+                setCh(pensionOptedOut({ pensionOptOut:rest }, curMonth) === !on ? rest : [...rest, { from: curMonth, out: !on }]);
               };
               return (
                 <div style={{background:'var(--tint-blue)',border:'1.5px solid #2563eb',borderRadius:'14px',padding:'14px',margin:'2px 0 14px',boxShadow:'0 2px 10px rgba(37,99,235,0.12)'}}>
@@ -1101,7 +1103,7 @@ export function TabSettings({
                   </button>
                 </div>
 
-                {taxCalcActualDetailOpen&&<TaxWorkings v={A} kind="ytd" BRASS={BRASS} onClose={()=>setTaxCalcActualDetailOpen(false)}/>}
+                {taxCalcActualDetailOpen&&(A.months>0 ? <TaxWorkings v={A} kind="ytd" BRASS={BRASS} onClose={()=>setTaxCalcActualDetailOpen(false)}/> : <div style={{fontSize:'12px',fontWeight:600,color:'var(--muted)',padding:'10px 12px',background:'var(--surface-2)',borderRadius:'10px',marginTop:'8px'}}>No paydays yet this tax year, so there's no tax to show so far. The first is in April.</div>)}
                 {taxCalcForecastDetailOpen&&<TaxWorkings v={F} kind="year" BRASS={BRASS} onClose={()=>setTaxCalcForecastDetailOpen(false)}/>}
 
                 <div style={{fontSize:'9.5px',color:'var(--quiet)',lineHeight:1.5,marginTop:'10px'}}>Based on your pay rates for each payday this tax year. Pension figures follow the 2015 Police Pension Scheme (England & Wales) rates from 1 April 2026. Please check anything you rely on, and if need be, consult an accountant, HMRC or your pension provider.</div>
