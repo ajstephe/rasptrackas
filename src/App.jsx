@@ -27,7 +27,7 @@ import {
 import { fmt, fmtHrs, fmtGBP, fmtD, fmtRelTime, payLabel } from './lib/format.js';
 import { submitWindow, shortDay, longDay } from './lib/deadline.js';
 import {
-  calcAutoOTHours, syncShiftTimesIntoForm, shiftDurationMinutes,
+  calcAutoOTHours, syncShiftTimesIntoForm,
 } from './lib/shiftTimes.js';
 import { KEYS, dualWrite, dualRead } from './lib/storage.js';
 import { TabErrorBoundary } from './ErrorBoundary.jsx';
@@ -3457,8 +3457,6 @@ export default function App() {
   },[form, editing, todayStr, calcEntry, entryNet]);
 
   // ── handlers ───────────────────────────────────────────────────────────────
-  // A long shift (over 16 hours) is allowed, but asked about once first.
-  const longShiftOk = useRef(null);
   const handleSave=()=>{
     if(!form.date){ addToast('Pick the date of this shift first.','alert'); return; }
     // Start and finish at the same time reads as a full 24 hours, which is
@@ -3482,13 +3480,6 @@ export default function App() {
     }
     const hasSomething = totalHrsForm>0 || (form.paRate && form.paRate!=='None') || (form.actualStart && form.actualEnd) || (form.comments||'').trim();
     if (!hasSomething) { addToast('Nothing to save yet — add hours, a Protection Allowance or a note.','alert'); return; }
-    const workedMins = form.recordShiftTimes ? shiftDurationMinutes(form.actualStart, form.actualEnd) : 0;
-    const longSig = JSON.stringify([form.date, totalHrsForm, form.actualStart, form.actualEnd]);
-    if ((totalHrsForm>16 || workedMins>16*60) && longShiftOk.current!==longSig) {
-      const h = Math.max(totalHrsForm, workedMins/60);
-      addToast(`That's ${fmtHrs(h)} ${totalHrsForm>16?'of overtime':'worked'}. Is that right?`,'warn',{label:'Save anyway',fn:()=>{ longShiftOk.current=longSig; handleSave(); }},8000,'Long shift');
-      return;
-    }
 
     // One entry per date — if the date is already taken, point the person at
     // the existing record rather than silently creating a second one.
