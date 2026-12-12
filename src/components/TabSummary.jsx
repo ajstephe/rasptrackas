@@ -224,9 +224,9 @@ export function TabSummary({
   // Opening a month shows its breakdown beside a list of its shifts; opening
   // a shift shows its rates, notes, and Edit / Delete.
   const listRef = useRef(null);
-  // Trial layout: two views, Pay periods and Year. The old Shifts and Old
-  // School views fold into Pay periods.
-  useEffect(() => { if (breakdownView==='compact'||breakdownView==='sheet') setBreakdownView('calendar'); }, [breakdownView, setBreakdownView]);
+  // Trial layout: Pay periods, Year and Old School. The old Shifts view
+  // folds into Pay periods.
+  useEffect(() => { if (breakdownView==='compact') setBreakdownView('calendar'); }, [breakdownView, setBreakdownView]);
   const [openShift, setOpenShift] = useState(null);
   // Past months with nothing in them fold into one line until asked for.
   const [showEmpty, setShowEmpty] = useState(false);
@@ -839,6 +839,7 @@ export function TabSummary({
           const views = [
             {id:'calendar', lbl:'Pay periods', icon:'cal',   go:()=>{ setBreakdownView('calendar'); setCalPeriodIdx(currPeriodIdx>=0?currPeriodIdx:0); if(mainRef.current) mainRef.current.scrollTo({top:0,behavior:'auto'}); }},
             {id:'list',     lbl:'Year',     icon:'list',  go:()=>{ setBreakdownView('list'); setExpanded(currPeriodIdx>=0?PAY_PERIODS[currPeriodIdx].month:null); snapToActiveMonth(); }},
+            {id:'sheet',    lbl:'Old School', icon:'doc', go:()=>{ setBreakdownView('sheet'); setCalPeriodIdx(currPeriodIdx>=0?currPeriodIdx:0); if(mainRef.current) mainRef.current.scrollTo({top:0,behavior:'auto'}); }},
           ];
           const current = views.find(v=>v.id===breakdownView) || views[0];
           const isDefault = defaultBreakdownView===breakdownView;
@@ -898,7 +899,7 @@ export function TabSummary({
             exact block (and calPeriodIdx) rather than getting its own —
             both are "one period at a time" views, unlike List's stack of
             twelve independently-expandable cards. */}
-        {false&&(
+        {(breakdownView==='calendar'||breakdownView==='sheet')&&(
           <div style={isWide?{background:'var(--surface-2)',border:'1px solid var(--border-2)',borderRadius:'14px',padding:'10px 14px',marginTop:'8px'}:{}}>
           <div className="month-pills" style={{display:'flex',gap:'3px',paddingTop:isWide?0:'8px',justifyContent:'center'}}>
             {PAY_PERIODS.map((p,idx)=>{
@@ -1132,6 +1133,19 @@ export function TabSummary({
           const isNow = cIdx===currPeriodIdx;
           const list = [...[...cEntries].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0), ...lateInto(cPeriod)];
           const goAwaits = () => { setTab('carms'); setPulsePeriodIdx(cIdx); };
+          // Hours for the period, split by claim status.
+          const hs = hrsSplit(cEntries);
+          const hrsLine = [hs.sub+hs.pend+hs.plan>0&&`${fmtHrs(hs.sub+hs.pend+hs.plan)} logged`, hs.pend>0&&`${fmtHrs(hs.pend)} to submit`, hs.sub>0&&`${fmtHrs(hs.sub)} submitted`, hs.plan>0&&`${fmtHrs(hs.plan)} planned`].filter(Boolean);
+          // A payday's money can include claims for shifts listed under
+          // another pay period, and a shift here can be paid in a later one:
+          // say so, so the Submitted figure still tallies.
+          const shownIds = new Set(list.map(e=>e.id));
+          const inPb = new Set(pb.parts.map(x=>`${x.entry.id}:${x.kind}`));
+          const carriedIn = pb.parts.filter(x=>!shownIds.has(x.entry.id)&&!x.entry.toilExpiry).reduce((a,x)=>a+x.amount,0);
+          const toilPaid = pb.parts.filter(x=>x.entry.toilExpiry).reduce((a,x)=>a+x.amount,0);
+          const paidElsewhere = cEntries.reduce((a,e)=>{ if (e.date>todayStr) return a; const c=calcEntry(e);
+            return a + (c.h1+c.h2+c.h3>0&&c.ot>0&&isOtSubmitted(e)&&!inPb.has(`${e.id}:ot`)?c.ot:0) + (c.pa>0&&isPaSubmitted(e)&&!inPb.has(`${e.id}:pa`)?c.pa:0); },0);
+          const notes = [toilPaid>0.005&&`Submitted includes ${fmtGBP(toilPaid)} of expired TOIL, paid as overtime (see TOIL).`, carriedIn>0.005&&`Submitted includes ${fmtGBP(carriedIn)} claimed this payday for shifts from an earlier pay period.`, paidElsewhere>0.005&&`${fmtGBP(paidElsewhere)} of shifts here was submitted late, so it's paid in a later payday.`].filter(Boolean);
           const arrowBtn = (dir) => {
             const dis = dir<0 ? cIdx===0 : cIdx===11;
             return <button type="button" disabled={dis} aria-label={dir<0?'Previous pay period':'Next pay period'} onClick={()=>setCalPeriodIdx(i=>{ const cur=i===null?currPeriodIdx:i; return Math.min(11,Math.max(0,cur+dir)); })}
@@ -1169,6 +1183,7 @@ export function TabSummary({
                     {isNow&&nowTag}
                   </div>
                   <div style={{fontSize:'12.5px',fontWeight:700,color:'var(--quiet)',marginTop:'2px'}}>Paid {sw?.paidOn} · for shifts {fmtD(cPeriod.start)} – {fmtD(cPeriod.end)}</div>
+                  {hrsLine.length>0&&<div style={{fontSize:'12.5px',fontWeight:800,color:'var(--muted)',marginTop:'3px',display:'flex',flexWrap:'wrap',justifyContent:'center',columnGap:'4px'}}>{hrsLine.map((t,i)=><span key={t} style={{whiteSpace:'nowrap',color:t.includes('to submit')?'var(--text-red-deep)':t.includes('submitted')?'var(--text-green-deep)':t.includes('planned')?'var(--exp-ink)':'var(--muted)'}}>{i>0?'· ':''}{t}</span>)}</div>}
                 </div>
                 {arrowBtn(1)}
               </div>
@@ -1176,6 +1191,7 @@ export function TabSummary({
                 <div style={{display:'grid',gridTemplateColumns:`repeat(${tiles.length},minmax(0,1fr))`,gap:'8px'}}>{tiles}</div>
                 {due}
               </div>
+              {notes.length>0&&<div style={{marginTop:'10px',display:'flex',flexDirection:'column',gap:'3px'}}>{notes.map(t=><div key={t} style={{fontSize:'12px',fontWeight:600,color:'var(--muted)',lineHeight:1.4}}>{t}</div>)}</div>}
             </div>
           );
           // Status of a day, in one of three colours (grey for a record-only
