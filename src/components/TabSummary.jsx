@@ -85,7 +85,7 @@ export function TabSummary({
     };
     el.addEventListener('touchmove', onMove, { passive: false });
     return () => el.removeEventListener('touchmove', onMove);
-  }, [isWide, calSwipeStartX]);
+  }, [isWide, calSwipeStartX, breakdownView]);
   // One breakdown layout for a pay period — overtime by rate (with the dates
   // each came from), Protection Allowance, TOIL, and anything still to submit —
   // shared by the Calendar's totals card and an opened month in Months view,
@@ -224,6 +224,9 @@ export function TabSummary({
   // Opening a month shows its breakdown beside a list of its shifts; opening
   // a shift shows its rates, notes, and Edit / Delete.
   const listRef = useRef(null);
+  // Trial layout: two views, Pay periods and Year. The old Shifts and Old
+  // School views fold into Pay periods.
+  useEffect(() => { if (breakdownView==='compact'||breakdownView==='sheet') setBreakdownView('calendar'); }, [breakdownView, setBreakdownView]);
   const [openShift, setOpenShift] = useState(null);
   // Past months with nothing in them fold into one line until asked for.
   const [showEmpty, setShowEmpty] = useState(false);
@@ -834,10 +837,8 @@ export function TabSummary({
             the default. */}
         {(()=>{
           const views = [
-            {id:'calendar', lbl:'Calendar', icon:'cal',   go:()=>{ setBreakdownView('calendar'); setCalPeriodIdx(currPeriodIdx>=0?currPeriodIdx:0); if(mainRef.current) mainRef.current.scrollTo({top:0,behavior:'auto'}); }},
-            {id:'compact',  lbl:'Shifts',   icon:'table', go:()=>{ setBreakdownView('compact'); setCalPeriodIdx(currPeriodIdx>=0?currPeriodIdx:0); if(mainRef.current) mainRef.current.scrollTo({top:0,behavior:'auto'}); }},
-            {id:'list',     lbl:'Months',   icon:'list',  go:()=>{ setBreakdownView('list'); setExpanded(currPeriodIdx>=0?PAY_PERIODS[currPeriodIdx].month:null); snapToActiveMonth(); }},
-            {id:'sheet',    lbl:'Old School', icon:'doc', go:()=>{ setBreakdownView('sheet'); setCalPeriodIdx(currPeriodIdx>=0?currPeriodIdx:0); if(mainRef.current) mainRef.current.scrollTo({top:0,behavior:'auto'}); }},
+            {id:'calendar', lbl:'Pay periods', icon:'cal',   go:()=>{ setBreakdownView('calendar'); setCalPeriodIdx(currPeriodIdx>=0?currPeriodIdx:0); if(mainRef.current) mainRef.current.scrollTo({top:0,behavior:'auto'}); }},
+            {id:'list',     lbl:'Year',     icon:'list',  go:()=>{ setBreakdownView('list'); setExpanded(currPeriodIdx>=0?PAY_PERIODS[currPeriodIdx].month:null); snapToActiveMonth(); }},
           ];
           const current = views.find(v=>v.id===breakdownView) || views[0];
           const isDefault = defaultBreakdownView===breakdownView;
@@ -849,13 +850,13 @@ export function TabSummary({
                 <button key={v.id} type="button" data-seg-key={v.id} aria-pressed={on} aria-label={`${v.lbl}${isDef?' (default view)':''}`} onClick={v.go} style={{position:'relative',zIndex:1,flex:1,padding:'7px 3px 6px',borderRadius:'11px',border:'none',fontWeight:900,fontSize:'12px',fontFamily:'inherit',cursor:'pointer',background:'transparent',color:on?'#fff':'var(--muted)',transition:'color 0.15s',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'3px'}}>
                   {/* A small star marks the default view, whichever view is open. Icons
                       only on a computer: four labels need the room on a phone. */}
-                  <span style={{display:'flex',alignItems:'center',gap:'5px',whiteSpace:'nowrap'}}>{isWide&&<Ico n={v.icon} s={12} c={on?'#fff':'var(--muted)'} w={2.5}/>}{v.lbl}{isDef&&<span aria-hidden="true" style={{fontSize:'11px',opacity:0.85}}>★</span>}</span>
+                  <span style={{display:'flex',alignItems:'center',gap:'5px',whiteSpace:'nowrap'}}>{isWide&&<Ico n={v.icon} s={12} c={on?'#fff':'var(--muted)'} w={2.5}/>}{v.lbl}{false&&isDef&&<span aria-hidden="true" style={{fontSize:'11px',opacity:0.85}}>★</span>}</span>
                 </button>
                 );
               })}
             </SegSlider>
             {/* Only offered when the open view isn't already the default. */}
-            {!isDefault&&<div style={{display:'flex',justifyContent:'center',marginTop:'8px'}}>
+            {false&&!isDefault&&<div style={{display:'flex',justifyContent:'center',marginTop:'8px'}}>
               <button type="button" onClick={()=>{ setDefaultBreakdownView(breakdownView); dualWrite(KEYS.defaultBreakdownView,breakdownView); }} style={{display:'inline-flex',alignItems:'center',gap:'6px',background:'var(--surface)',border:`1.5px dashed color-mix(in srgb, ${BRASS} 55%, transparent)`,borderRadius:'20px',padding:'6px 13px',fontSize:'12px',fontWeight:800,color:BRASS,cursor:'pointer',fontFamily:'inherit'}}>
                 ★ {isWide?'Click':'Tap'} to make {current.lbl} your default view
               </button>
@@ -897,7 +898,7 @@ export function TabSummary({
             exact block (and calPeriodIdx) rather than getting its own —
             both are "one period at a time" views, unlike List's stack of
             twelve independently-expandable cards. */}
-        {(breakdownView==='calendar'||breakdownView==='compact'||breakdownView==='sheet')&&(
+        {false&&(
           <div style={isWide?{background:'var(--surface-2)',border:'1px solid var(--border-2)',borderRadius:'14px',padding:'10px 14px',marginTop:'8px'}:{}}>
           <div className="month-pills" style={{display:'flex',gap:'3px',paddingTop:isWide?0:'8px',justifyContent:'center'}}>
             {PAY_PERIODS.map((p,idx)=>{
@@ -1117,6 +1118,157 @@ export function TabSummary({
           return { ds, dEntries, totalHrs, hasPA, hasToil, hasOT: dEntries.length>0, isFullySubmitted, isRecordOnly, isPlanned, crossInfo, rateColor, periodIdx: cIdx };
         };
 
+        // ── Pay periods view (trial) ─────────────────────────────────────
+        // One pay period at a time, said in plain words: which payday, and
+        // which shifts it covers. Money splits three ways (to submit,
+        // submitted, planned); the calendar marks each day with its hours in
+        // one of three colours; the month change is a single line across the
+        // grid; and the period's shifts are listed beside the calendar on a
+        // computer and under it on a phone.
+        {
+          const sw = submitWindow(cPeriod.end);
+          const ts = totals.toSubmit?.[cIdx] || {gross:0,net:0,n:0};
+          const ex = totals.expected?.[cIdx] || {gross:0,net:0,n:0};
+          const isNow = cIdx===currPeriodIdx;
+          const list = [...[...cEntries].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0), ...lateInto(cPeriod)];
+          const goAwaits = () => { setTab('carms'); setPulsePeriodIdx(cIdx); };
+          const arrowBtn = (dir) => {
+            const dis = dir<0 ? cIdx===0 : cIdx===11;
+            return <button type="button" disabled={dis} aria-label={dir<0?'Previous pay period':'Next pay period'} onClick={()=>setCalPeriodIdx(i=>{ const cur=i===null?currPeriodIdx:i; return Math.min(11,Math.max(0,cur+dir)); })}
+              style={{width:'40px',height:'40px',flexShrink:0,borderRadius:'11px',border:'1px solid var(--border)',background:'var(--surface)',display:'flex',alignItems:'center',justifyContent:'center',cursor:dis?'default':'pointer',opacity:dis?0.35:1}}>
+              <Ico n={dir<0?'cL':'cR'} s={16} c="var(--muted)" w={2.5}/>
+            </button>;
+          };
+          const tile = (k, g, n, bg, kc, gc, onClick) => {
+            const inner = (<>
+              <span style={{display:'block',fontSize:'11px',fontWeight:800,color:kc}}>{k}{onClick?' ›':''}</span>
+              <span style={{display:'block',fontFamily:MONO,fontSize:isWide?'20px':'17px',fontWeight:700,color:gc,marginTop:'2px',whiteSpace:'nowrap'}}>{fmtGBP(g)}</span>
+              <span style={{display:'block',fontFamily:MONO,fontSize:'11px',fontWeight:700,color:kc,opacity:0.85,marginTop:'1px',whiteSpace:'nowrap'}}>{fmtGBP(n)} net</span>
+            </>);
+            const box = {display:'block',minWidth:0,background:bg,borderRadius:'12px',padding:'9px 11px',textAlign:'left',border:'none',fontFamily:'inherit'};
+            return onClick ? <button key={k} type="button" className="tap-row" onClick={onClick} style={{...box,cursor:'pointer'}}>{inner}</button> : <div key={k} style={box}>{inner}</div>;
+          };
+          const tiles = [
+            tile('To submit', ts.gross, ts.net, 'var(--tint-red)', 'var(--text-red-deep)', 'var(--text-red-deep)', ts.n>0?goAwaits:null),
+            tile('Submitted', pb.combinedGross, pb.combinedNet, 'var(--tint-green)', 'var(--text-green-deep)', 'var(--text-navy)', null),
+            ...(ex.n>0 ? [tile('Planned', ex.gross, ex.net, 'var(--exp-tint)', 'var(--exp-ink)', 'var(--exp-ink)', null)] : []),
+          ];
+          const due = ts.n>0 && (
+            <button type="button" className="tap-row" onClick={goAwaits} style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'4px 10px',width:'100%',background:'var(--tint-red)',border:'none',borderRadius:'12px',padding:'10px 12px',fontFamily:'inherit',cursor:'pointer',color:'var(--text-red-deep)',fontSize:'13px',fontWeight:800,textAlign:'left'}}>
+              <span>{ts.n} claim{ts.n!==1?'s':''} to submit</span>
+              <span>{cPeriod.end>=todayStr ? `by ${sw?.byShort} for this payday ›` : `submit now, paid in ${submitWindow(todayStr)?.month||'a later month'} ›`}</span>
+            </button>
+          );
+          const header = (
+            <div style={{...S.card,padding:isWide?'14px 16px':'12px'}}>
+              <div style={{display:'flex',alignItems:'center',gap:'10px'}}>
+                {arrowBtn(-1)}
+                <div style={{flex:1,minWidth:0,textAlign:'center'}}>
+                  <div style={{display:'flex',alignItems:'center',justifyContent:'center',gap:'7px'}}>
+                    <span style={{fontWeight:900,fontSize:isWide?'22px':'20px',letterSpacing:'-0.3px',color:'var(--ink)'}}>{payLabel(cPeriod.month)}</span>
+                    {isNow&&nowTag}
+                  </div>
+                  <div style={{fontSize:'12.5px',fontWeight:700,color:'var(--quiet)',marginTop:'2px'}}>Paid {sw?.paidOn} · for shifts {fmtD(cPeriod.start)} – {fmtD(cPeriod.end)}</div>
+                </div>
+                {arrowBtn(1)}
+              </div>
+              <div style={{display:'grid',gridTemplateColumns:isWide&&due?'minmax(0,1.4fr) minmax(0,1fr)':'minmax(0,1fr)',gap:'10px',marginTop:'12px',alignItems:'center'}}>
+                <div style={{display:'grid',gridTemplateColumns:`repeat(${tiles.length},minmax(0,1fr))`,gap:'8px'}}>{tiles}</div>
+                {due}
+              </div>
+            </div>
+          );
+          // Status of a day, in one of three colours (grey for a record-only
+          // day): planned, still to submit, or all submitted.
+          const dayLook = info => !info.hasOT ? null
+            : info.isRecordOnly ? {bg:'var(--chip-bg)',fg:'var(--muted)',bd:'none'}
+            : info.isPlanned ? {bg:'var(--exp-tint)',fg:'var(--exp-ink)',bd:'1px dashed color-mix(in srgb, var(--exp) 60%, transparent)'}
+            : info.isFullySubmitted ? {bg:'var(--tint-green)',fg:'var(--text-green-deep)',bd:'none'}
+            : {bg:'var(--tint-red)',fg:'var(--text-red-deep)',bd:'none'};
+          const monthName = d => d.toLocaleDateString('en-GB',{month:'long'});
+          const firstDate = weeks[0].find(Boolean);
+          const cal = (
+            <div ref={calCardRef}
+              onTouchStart={isWide?undefined:(e=>{ calSwipeStartX.current=e.touches[0].clientX; calSwipeStartYRef.current=e.touches[0].clientY; calSwipeAxisRef.current=null; if(weeksGridRef.current) weeksGridRef.current.style.transition='none'; })}
+              onTouchEnd={isWide?undefined:(e=>{
+                if (calSwipeStartX.current===null) return;
+                const dx = e.changedTouches[0].clientX - calSwipeStartX.current; const wasX = calSwipeAxisRef.current==='x';
+                calSwipeStartX.current=null; calSwipeAxisRef.current=null;
+                if (weeksGridRef.current) { weeksGridRef.current.style.transition='transform 0.28s cubic-bezier(.32,.72,0,1)'; weeksGridRef.current.style.transform='translateX(0px)'; }
+                if (!wasX || Math.abs(dx)<50) return;
+                setCalPeriodIdx(i=>{ const cur=i===null?currPeriodIdx:i; return dx>0?Math.max(0,cur-1):Math.min(11,cur+1); });
+              })}
+              style={{...S.card,overflow:'hidden',padding:isWide?'14px':'12px'}}>
+              <div style={{fontSize:'13px',fontWeight:900,color:'var(--ink)',margin:'0 2px 8px'}}>{firstDate&&monthName(firstDate)}</div>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(0,1fr))',gap:'4px',marginBottom:'5px'}}>
+                {['Mo','Tu','We','Th','Fr','Sa','Su'].map(d=><div key={d} style={{textAlign:'center',fontSize:'11.5px',fontWeight:800,color:'var(--quiet)'}}>{d}</div>)}
+              </div>
+              <div ref={weeksGridRef} style={{display:'flex',flexDirection:'column',gap:'4px'}}>
+                {weeks.map((week,wi)=>{
+                  // A month that starts on a Monday gets a line across the
+                  // grid; one that starts mid-week is marked on its 1st.
+                  const lead = week.find(Boolean);
+                  const first = lead&&lead.getDate()===1&&(lead.getDay()+6)%7===0 ? lead : null;
+                  return (
+                    <div key={`${cIdx}-${wi}`}>
+                      {first&&wi>0&&<div style={{fontSize:'12px',fontWeight:900,color:BRASS,borderTop:`1.5px solid ${BRASS}`,padding:'5px 2px 4px',marginTop:'2px'}}>{monthName(first)}</div>}
+                      <div style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(0,1fr))',gap:'4px'}}>
+                        {week.map((date,di)=>{
+                          if (!date) return <div key={`e${di}`}/>;
+                          const info = dayInfo(date), look = dayLook(info), isToday = info.ds===todayStr;
+                          const label = info.totalHrs>0 ? fmtHrs(info.totalHrs) : info.hasPA ? 'PA' : info.hasToil ? 'TOIL' : info.hasOT ? '•' : '';
+                          return (
+                            <button key={info.ds} type="button" aria-label={`${date.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}${label?`, ${label}`:''}`}
+                              onClick={()=>{ if (info.hasOT) setSelectedCalDay(info); else setConfirmCreateDay(info.ds); }}
+                              style={{height:isWide?'64px':'50px',minWidth:0,width:'100%',borderRadius:'9px',border:isToday?`2px solid ${BRASS}`:'1px solid var(--border-2)',background:'var(--surface)',cursor:'pointer',fontFamily:'inherit',padding:'4px 5px',display:'flex',flexDirection:'column',alignItems:'flex-start',justifyContent:'space-between',textAlign:'left'}}>
+                              <span style={{fontSize:'12.5px',fontWeight:800,color:isToday||(date.getDate()===1&&!first)?BRASS:'var(--muted)',lineHeight:1,whiteSpace:'nowrap'}}>{date.getDate()}{date.getDate()===1&&!first?` ${date.toLocaleDateString('en-GB',{month:'short'})}`:''}</span>
+                              {look&&<span style={{fontSize:isWide?'11.5px':'10.5px',fontWeight:900,borderRadius:'5px',padding:'1px 5px',background:look.bg,color:look.fg,border:look.bd,maxWidth:'100%',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{label}</span>}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div style={{display:'flex',flexWrap:'wrap',gap:'6px 14px',marginTop:'12px',fontSize:'12px',fontWeight:700,color:'var(--muted)'}}>
+                {[['To submit','var(--tint-red)','none'],['Submitted','var(--tint-green)','none'],['Planned','var(--exp-tint)','1px dashed var(--exp)']].map(([l,bg,bd])=>(
+                  <span key={l} style={{display:'inline-flex',alignItems:'center',gap:'6px'}}><i style={{width:'12px',height:'12px',borderRadius:'4px',background:bg,border:bd==='none'?`1px solid color-mix(in srgb, ${l==='To submit'?'#dc2626':'#059669'} 45%, transparent)`:bd}}/>{l}</span>
+                ))}
+                <span style={{marginLeft:'auto',color:'var(--quiet)'}}>{isWide?'Click':'Tap'} a day to open or log it</span>
+              </div>
+            </div>
+          );
+          const shifts = (
+            <div style={{display:'flex',flexDirection:'column',gap:'8px'}}>
+              {list.length===0
+                ? <div style={{...S.card,textAlign:'center',padding:'22px 14px'}}>
+                    <div style={{fontSize:'14px',fontWeight:800,color:'var(--ink)'}}>No shifts in this pay period yet</div>
+                    <div style={{fontSize:'12px',fontWeight:600,color:'var(--quiet)',marginTop:'3px'}}>Shifts you work between {fmtD(cPeriod.start)} and {fmtD(cPeriod.end)} are paid on {sw?.paidOn}.</div>
+                  </div>
+                : list.map(e=>shiftLine(e,{p:cPeriod},true))}
+            </div>
+          );
+          const g = carmsOutstanding.groups.find(g=>g.periodIdx===cIdx);
+          const breakdown = (
+            <details style={{...S.card,padding:'0'}}>
+              <summary style={{cursor:'pointer',padding:'13px 16px',fontSize:'14px',fontWeight:800,color:'var(--ink)'}}>Pay breakdown · {payLabel(cPeriod.month)}</summary>
+              <div style={{padding:'0 16px 14px'}}>
+                {periodBreakdownRows({pb, tierHours:pTierHours, tierGross:pTierGross, tierDates:pTierDates, paCount:{PA1:ppa1,PA2:ppa2,PA3:ppa3}, paGross:pPaGross, paDates:pPaDates, toilWorked:pToilWorked, toilBanked:pToilBanked, toilWaiting:pToilWaiting, carmsGroup:g, periodIdx:cIdx})}
+              </div>
+            </details>
+          );
+          return (
+            <div style={{display:'flex',flexDirection:'column',gap:'12px'}}>
+              {header}
+              {isWide
+                ? <div style={{display:'grid',gridTemplateColumns:'minmax(0,1.25fr) minmax(0,1fr)',gap:'12px',alignItems:'start'}}>{cal}{shifts}</div>
+                : <>{cal}{shifts}</>}
+              {breakdown}
+              {renderFYTotalsCard()}
+            </div>
+          );
+        }
         return (
           <>
             {/* period navigator */}
