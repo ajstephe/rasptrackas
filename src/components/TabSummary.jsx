@@ -838,7 +838,7 @@ export function TabSummary({
         {(()=>{
           const views = [
             {id:'calendar', lbl:'Pay periods', icon:'cal',   go:()=>{ setBreakdownView('calendar'); setCalPeriodIdx(currPeriodIdx>=0?currPeriodIdx:0); if(mainRef.current) mainRef.current.scrollTo({top:0,behavior:'auto'}); }},
-            {id:'list',     lbl:'Year',     icon:'list',  go:()=>{ setBreakdownView('list'); setExpanded(currPeriodIdx>=0?PAY_PERIODS[currPeriodIdx].month:null); snapToActiveMonth(); }},
+            {id:'list',     lbl:'Year',     icon:'list',  go:()=>{ setBreakdownView('list'); setExpanded(currPeriodIdx>=0?PAY_PERIODS[currPeriodIdx].month:null); if(mainRef.current) mainRef.current.scrollTo({top:0,behavior:'auto'}); }},
             {id:'sheet',    lbl:'Old School', icon:'doc', go:()=>{ setBreakdownView('sheet'); setCalPeriodIdx(currPeriodIdx>=0?currPeriodIdx:0); if(mainRef.current) mainRef.current.scrollTo({top:0,behavior:'auto'}); }},
           ];
           const current = views.find(v=>v.id===breakdownView) || views[0];
