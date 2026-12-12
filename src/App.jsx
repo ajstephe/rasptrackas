@@ -158,7 +158,15 @@ function SidebarThemes({ themeMode, setTheme, THEME }) {
       {/* Rendered into <body>: inside the sidebar (fixed, overflow hidden) Safari
           clipped the panel away entirely, so it opened invisibly. */}
       {open&&pos&&createPortal(<div ref={panelRef} role="listbox" aria-label="Theme" style={{fontFamily:'var(--app-font)',color:'var(--ink)',position:'fixed',left:`${pos.left}px`,bottom:`${pos.bottom}px`,width:'400px',maxWidth:`calc(100vw - ${pos.left + 12}px)`,maxHeight:'calc(100vh - 24px)',overflowY:'auto',boxSizing:'border-box',background:'var(--surface)',border:'1px solid var(--border-2)',borderRadius:'13px',boxShadow:'0 12px 32px rgba(0,0,0,0.28)',padding:'8px',zIndex:50}}>
+        {sbSpecial.length>0&&sbHead('Everyday')}
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gridAutoFlow:'column',gridTemplateRows:`repeat(${Math.ceil(sbEveryday.length/2)}, auto)`,gap:'2px 6px'}}>
+        {sbEveryday.map(([v,lbl,c])=>{ const on=themeMode===v; return (
+          <button key={v} role="option" aria-selected={on} onClick={()=>{ setTheme(v); setOpen(false); }} className="tap-row" style={{display:'flex',alignItems:'center',gap:'9px',padding:'7px 9px',borderRadius:'8px',border:'none',cursor:'pointer',fontFamily:'inherit',fontSize:'12.5px',fontWeight:on?900:700,textAlign:'left',background:on?'var(--tint-brass)':'transparent',color:'var(--ink)'}}>
+            <SbSwatch c={c} size={14}/>{lbl}{on&&<span style={{marginLeft:'auto',display:'flex'}}><Ico n="check" s={12} c="var(--ink)" w={3}/></span>}
+          </button>); })}
+        </div>
         {sbSpecial.length>0&&<>
+          <div style={{height:'1px',background:'var(--border-2)',margin:'8px 2px 2px'}}/>
           {sbHead('Special')}
           {sbSpecial.map(([v,lbl,c])=>{ const on=themeMode===v, m=SEASON_META[v]||{}; return (
             <button key={v} role="option" aria-selected={on} onClick={()=>{ setTheme(v); setOpen(false); }} className="tap-row" style={{width:'100%',display:'flex',alignItems:'center',gap:'11px',padding:'10px 11px',borderRadius:'10px',cursor:'pointer',fontFamily:'inherit',textAlign:'left',color:'#fff',border:on?'2px solid #fff':'2px solid transparent',boxShadow:on?`0 0 0 2px ${c[1]}`:'none',background:`linear-gradient(120deg, ${c[0]} 0%, ${c[0]} 55%, ${c[1]} 140%)`}}>
@@ -169,15 +177,7 @@ function SidebarThemes({ themeMode, setTheme, THEME }) {
               </span>
               {on&&<span style={{marginLeft:'auto',display:'flex'}}><Ico n="check" s={14} c="#fff" w={3}/></span>}
             </button>); })}
-          <div style={{height:'1px',background:'var(--border-2)',margin:'8px 2px 2px'}}/>
-          {sbHead('Everyday')}
         </>}
-        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gridAutoFlow:'column',gridTemplateRows:`repeat(${Math.ceil(sbEveryday.length/2)}, auto)`,gap:'2px 6px'}}>
-        {sbEveryday.map(([v,lbl,c])=>{ const on=themeMode===v; return (
-          <button key={v} role="option" aria-selected={on} onClick={()=>{ setTheme(v); setOpen(false); }} className="tap-row" style={{display:'flex',alignItems:'center',gap:'9px',padding:'7px 9px',borderRadius:'8px',border:'none',cursor:'pointer',fontFamily:'inherit',fontSize:'12.5px',fontWeight:on?900:700,textAlign:'left',background:on?'var(--tint-brass)':'transparent',color:'var(--ink)'}}>
-            <SbSwatch c={c} size={14}/>{lbl}{on&&<span style={{marginLeft:'auto',display:'flex'}}><Ico n="check" s={12} c="var(--ink)" w={3}/></span>}
-          </button>); })}
-        </div>
       </div>, document.body)}
       <button ref={btnRef} onClick={()=>setOpen(o=>!o)} aria-haspopup="listbox" aria-expanded={open} aria-label={`Theme: ${cur[1]}`} style={{width:'100%',minHeight:'50px',boxSizing:'border-box',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'2px',padding:'9px 11px',borderRadius:'10px',border:`1px solid ${THEME.sidebarBtnBorder}`,background:THEME.sidebarBtnBg,cursor:'pointer',fontFamily:'inherit',fontSize:'12.5px',fontWeight:800,color:THEME.brassLight}}>
         <span style={{display:'flex',alignItems:'center',gap:'7px'}}><SbSwatch c={cur[2]} size={14}/> Theme</span>

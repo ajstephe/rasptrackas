@@ -479,9 +479,9 @@ export function TabSettings({
             offsetLeft/offsetWidth measurements are unaffected by scroll
             position, so the pill still lands correctly either way. */}
         {isWide ? (<>
-          {specialCards.length>0&&<div style={{marginBottom:'14px'}}>{secHead('Special')}<div style={{display:'flex',flexWrap:'wrap',gap:'8px'}}>{specialCards}</div></div>}
           {specialCards.length>0&&secHead('Everyday')}
           <SegSlider activeKey={themeMode} trackStyle={{display:'flex',gap:'6px',overflowX:'auto',padding:'3px 1px'}} indicatorStyle={{...themeIndicator,opacity:specialActive?0:1}}>{themeButtons}</SegSlider>
+          {specialCards.length>0&&<div style={{marginTop:'14px'}}>{secHead('Special')}<div style={{display:'flex',flexWrap:'wrap',gap:'8px'}}>{specialCards}</div></div>}
         </>) : (
           /* Phone: a native dropdown (the OS wheel/sheet picker) instead of
              a sideways-scrolling row — fourteen themes no longer fit. */
