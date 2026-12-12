@@ -392,7 +392,7 @@ export function TabSummary({
         : (otTodo||paTodo) ? <>{otDone&&pill('Overtime','var(--tint-green)','var(--text-green-deep)',true)}{paDone&&pill(e.paRate,'var(--tint-green)','var(--text-green-deep)',true)}{otTodo&&todo('Submit overtime',{ot:true})}{paTodo&&todo(`Submit ${e.paRate}`,{pa:true})}</>
         : pill('Submitted','var(--tint-green)','var(--text-green-deep)',true);
       return (
-        <div key={e.id} ref={el=>entryRefs.current[e.id]=el} className={focus?'entry-flash':undefined} style={{background:focus?'var(--tint-blue)':'var(--surface)',border:fut?'1.5px dashed color-mix(in srgb, var(--exp) 45%, transparent)':'1px solid var(--border-2)',borderRadius:'14px',boxShadow:'0 1px 6px rgba(15,23,42,0.06)',padding:'12px 12px 6px 14px',minWidth:0,transition:'background 0.4s ease'}}>
+        <div key={e.id} ref={el=>entryRefs.current[e.id]=el} className={focus?'entry-flash':undefined} style={{background:focus?'var(--tint-blue)':fut?'var(--exp-tint)':(otTodo||paTodo)?'var(--tint-red)':hasClaim?'var(--tint-green)':'var(--surface)',border:fut?'1.5px dashed color-mix(in srgb, var(--exp) 45%, transparent)':(otTodo||paTodo)?'1px solid color-mix(in srgb, #dc2626 30%, transparent)':hasClaim?'1px solid color-mix(in srgb, #059669 30%, transparent)':'1px solid var(--border-2)',borderRadius:'14px',boxShadow:'0 1px 6px rgba(15,23,42,0.06)',padding:'12px 12px 6px 14px',minWidth:0,transition:'background 0.4s ease'}}>
           <div {...base} style={{display:'flex',gap:'12px',alignItems:'flex-start',cursor:'pointer'}}>
             <span style={{width:'46px',flexShrink:0,textAlign:'center',lineHeight:1,borderRadius:'10px',background:fut?'var(--exp-tint)':'var(--surface-2)',border:'1px solid var(--border-2)',padding:'7px 0 6px'}}>
               <span style={{display:'block',fontSize:'19px',fontWeight:900,color:fut?'var(--exp-ink)':'var(--ink)'}}>{dt.getDate()}</span>
@@ -1181,10 +1181,10 @@ export function TabSummary({
           // Status of a day, in one of three colours (grey for a record-only
           // day): planned, still to submit, or all submitted.
           const dayLook = info => !info.hasOT ? null
-            : info.isRecordOnly ? {bg:'var(--chip-bg)',fg:'var(--muted)',bd:'none'}
+            : info.isRecordOnly ? {bg:'var(--chip-bg)',fg:'var(--muted)',bd:'1px solid var(--border)'}
             : info.isPlanned ? {bg:'var(--exp-tint)',fg:'var(--exp-ink)',bd:'1px dashed color-mix(in srgb, var(--exp) 60%, transparent)'}
-            : info.isFullySubmitted ? {bg:'var(--tint-green)',fg:'var(--text-green-deep)',bd:'none'}
-            : {bg:'var(--tint-red)',fg:'var(--text-red-deep)',bd:'none'};
+            : info.isFullySubmitted ? {bg:'var(--tint-green)',fg:'var(--text-green-deep)',bd:'1px solid color-mix(in srgb, #059669 40%, transparent)'}
+            : {bg:'var(--tint-red)',fg:'var(--text-red-deep)',bd:'1px solid color-mix(in srgb, #dc2626 40%, transparent)'};
           const monthName = d => d.toLocaleDateString('en-GB',{month:'long'});
           const firstDate = weeks[0].find(Boolean);
           const cal = (
@@ -1199,16 +1199,13 @@ export function TabSummary({
                 setCalPeriodIdx(i=>{ const cur=i===null?currPeriodIdx:i; return dx>0?Math.max(0,cur-1):Math.min(11,cur+1); });
               })}
               style={{...S.card,overflow:'hidden',padding:isWide?'14px':'12px'}}>
-              <div style={{fontSize:'13px',fontWeight:900,color:'var(--ink)',margin:'0 2px 8px'}}>{firstDate&&monthName(firstDate)}</div>
+              <div style={{fontSize:'13px',fontWeight:900,color:'var(--ink)',margin:'0 2px 8px'}}>{(()=>{ const last=weeks.flat().filter(Boolean).pop(); return firstDate&&last&&monthName(firstDate)!==monthName(last)?`${monthName(firstDate)} – ${monthName(last)}`:firstDate&&monthName(firstDate); })()}</div>
               <div style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(0,1fr))',gap:'4px',marginBottom:'5px'}}>
                 {['Mo','Tu','We','Th','Fr','Sa','Su'].map(d=><div key={d} style={{textAlign:'center',fontSize:'11.5px',fontWeight:800,color:'var(--quiet)'}}>{d}</div>)}
               </div>
               <div ref={weeksGridRef} style={{display:'flex',flexDirection:'column',gap:'4px'}}>
                 {weeks.map((week,wi)=>{
-                  // A month that starts on a Monday gets a line across the
-                  // grid; one that starts mid-week is marked on its 1st.
-                  const lead = week.find(Boolean);
-                  const first = lead&&lead.getDate()===1&&(lead.getDay()+6)%7===0 ? lead : null;
+                  const first = null;
                   return (
                     <div key={`${cIdx}-${wi}`}>
                       {first&&wi>0&&<div style={{fontSize:'12px',fontWeight:900,color:BRASS,borderTop:`1.5px solid ${BRASS}`,padding:'5px 2px 4px',marginTop:'2px'}}>{monthName(first)}</div>}
@@ -1220,9 +1217,12 @@ export function TabSummary({
                           return (
                             <button key={info.ds} type="button" aria-label={`${date.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}${label?`, ${label}`:''}`}
                               onClick={()=>{ if (info.hasOT) setSelectedCalDay(info); else setConfirmCreateDay(info.ds); }}
-                              style={{height:isWide?'64px':'50px',minWidth:0,width:'100%',borderRadius:'9px',border:isToday?`2px solid ${BRASS}`:'1px solid var(--border-2)',background:'var(--surface)',cursor:'pointer',fontFamily:'inherit',padding:'4px 5px',display:'flex',flexDirection:'column',alignItems:'flex-start',justifyContent:'space-between',textAlign:'left'}}>
-                              <span style={{fontSize:'12.5px',fontWeight:800,color:isToday||(date.getDate()===1&&!first)?BRASS:'var(--muted)',lineHeight:1,whiteSpace:'nowrap'}}>{date.getDate()}{date.getDate()===1&&!first?` ${date.toLocaleDateString('en-GB',{month:'short'})}`:''}</span>
-                              {look&&<span style={{fontSize:isWide?'11.5px':'10.5px',fontWeight:900,borderRadius:'5px',padding:'1px 5px',background:look.bg,color:look.fg,border:look.bd,maxWidth:'100%',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{label}</span>}
+                              style={{height:isWide?'64px':'50px',minWidth:0,width:'100%',borderRadius:'9px',border:isToday?`2px solid ${BRASS}`:look?look.bd:'1px solid var(--border-2)',background:look?look.bg:'var(--surface)',cursor:'pointer',fontFamily:'inherit',padding:'4px 5px',display:'flex',flexDirection:'column',alignItems:'flex-start',justifyContent:'space-between',textAlign:'left'}}>
+                              <span style={{display:'flex',alignItems:'baseline',gap:'4px',width:'100%',lineHeight:1}}>
+                                <span style={{fontSize:isWide?'8.5px':'7.5px',fontWeight:900,letterSpacing:'0.04em',textTransform:'uppercase',color:date.getMonth()%2===0?'#2563eb':'#0d9488'}}>{date.toLocaleDateString('en-GB',{month:'short'})}</span>
+                                <span style={{marginLeft:'auto',fontSize:'12.5px',fontWeight:800,color:isToday?BRASS:look?look.fg:'var(--muted)'}}>{date.getDate()}</span>
+                              </span>
+                              {look&&<span style={{fontSize:isWide?'13px':'11.5px',fontWeight:900,color:look.fg,maxWidth:'100%',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{label}</span>}
                             </button>
                           );
                         })}
