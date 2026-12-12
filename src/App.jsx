@@ -168,15 +168,16 @@ function SidebarThemes({ themeMode, setTheme, THEME }) {
         {sbSpecial.length>0&&<>
           <div style={{height:'1px',background:'var(--border-2)',margin:'8px 2px 2px'}}/>
           {sbHead('Special')}
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'2px 6px'}}>
           {sbSpecial.map(([v,lbl,c])=>{ const on=themeMode===v, m=SEASON_META[v]||{}; return (
-            <button key={v} role="option" aria-selected={on} onClick={()=>{ setTheme(v); setOpen(false); }} className="tap-row" style={{width:'100%',display:'flex',alignItems:'center',gap:'11px',padding:'10px 11px',borderRadius:'10px',cursor:'pointer',fontFamily:'inherit',textAlign:'left',color:'#fff',border:on?'2px solid #fff':'2px solid transparent',boxShadow:on?`0 0 0 2px ${c[1]}`:'none',background:`linear-gradient(120deg, ${c[0]} 0%, ${c[0]} 55%, ${c[1]} 140%)`}}>
-              <SbSwatch c={c} size={22} ring="rgba(255,255,255,0.6)"/>
-              <span style={{display:'flex',flexDirection:'column',gap:'1px',minWidth:0}}>
-                <span style={{fontSize:'13.5px',fontWeight:900}}>{lbl}</span>
-                <span style={{fontSize:'11px',fontWeight:700,opacity:0.8}}>{m.occasion?`${m.occasion} · `:''}{seasonUntil(v)}</span>
+            <button key={v} role="option" aria-selected={on} title={`${m.occasion?m.occasion+' theme, ':''}${seasonUntil(v)}`} onClick={()=>{ setTheme(v); setOpen(false); }} className="tap-row" style={{display:'flex',alignItems:'center',gap:'9px',padding:'7px 9px',borderRadius:'8px',border:'none',cursor:'pointer',fontFamily:'inherit',fontSize:'12.5px',fontWeight:on?900:700,textAlign:'left',background:on?'var(--tint-brass)':'transparent',color:'var(--ink)',minWidth:0}}>
+              <SbSwatch c={c} size={14}/><span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{lbl}</span>
+              <span style={{marginLeft:'auto',display:'flex',alignItems:'center',gap:'5px',flexShrink:0}}>
+                <span style={{fontSize:'10.5px',fontWeight:700,color:'var(--quiet)'}}>{seasonUntil(v).replace(/^until/,'to')}</span>
+                {on&&<Ico n="check" s={12} c="var(--ink)" w={3}/>}
               </span>
-              {on&&<span style={{marginLeft:'auto',display:'flex'}}><Ico n="check" s={14} c="#fff" w={3}/></span>}
             </button>); })}
+          </div>
         </>}
       </div>, document.body)}
       <button ref={btnRef} onClick={()=>setOpen(o=>!o)} aria-haspopup="listbox" aria-expanded={open} aria-label={`Theme: ${cur[1]}`} style={{width:'100%',minHeight:'50px',boxSizing:'border-box',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'2px',padding:'9px 11px',borderRadius:'10px',border:`1px solid ${THEME.sidebarBtnBorder}`,background:THEME.sidebarBtnBg,cursor:'pointer',fontFamily:'inherit',fontSize:'12.5px',fontWeight:800,color:THEME.brassLight}}>
