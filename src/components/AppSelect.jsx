@@ -17,7 +17,7 @@ const flatten = children => {
   Children.toArray(children).forEach(ch => {
     if (!isValidElement(ch)) return;
     if (ch.type === 'option') {
-      out.push({ value: String(ch.props.value ?? ''), label: ch.props.children, disabled: !!ch.props.disabled });
+      out.push({ value: String(ch.props.value ?? ''), label: ch.props.children, note: ch.props['data-note'], disabled: !!ch.props.disabled });
     } else if (ch.type === 'optgroup') {
       // An <optgroup>'s label becomes a heading above its options.
       if (ch.props.label) out.push({ heading: ch.props.label, key: 'h:' + out.length });
@@ -87,6 +87,7 @@ export function AppSelect({ value, onChange, children, style, disabled, id, titl
             onClick={() => !o.disabled && pick(o.value)} className="tap-row"
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', width: '100%', textAlign: 'left', border: 'none', borderRadius: '10px', padding: phone ? '13px 14px' : '10px 12px', minHeight: phone ? '48px' : '40px', background: on ? 'var(--chip-bg)' : 'transparent', color: o.disabled ? 'var(--quiet)' : 'var(--ink)', fontFamily: 'inherit', fontSize: phone ? '16px' : '14px', fontWeight: on ? 800 : 600, cursor: o.disabled ? 'default' : 'pointer', opacity: o.disabled ? 0.55 : 1 }}>
             <span>{o.label}</span>
+            {o.note && <span style={{ marginLeft: 'auto', fontSize: phone ? '13px' : '12px', fontWeight: 600, color: 'var(--quiet)' }}>{o.note}</span>}
             {on && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>}
           </button>
         );

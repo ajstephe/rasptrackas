@@ -303,15 +303,20 @@ export function TabSettings({
   const everydayOptions = themeOptions.filter(([v])=>!SEASONAL_THEMES[v]);
   const specialActive = !!SEASONAL_THEMES[themeMode];
   const secHead = txt => <div style={{fontSize:'10.5px',fontWeight:900,letterSpacing:'0.08em',textTransform:'uppercase',color:'var(--quiet)',margin:'2px 2px 6px'}}>{txt}</div>;
-  const specialCards = specialOptions.map(([v,lbl])=>{ const m=SEASON_META[v]||{}, c=m.colors||['#333','#999'], on=themeMode===v; return (
-    <button key={v} type="button" aria-pressed={on} onClick={()=>setTheme(v)} style={{display:'flex',alignItems:'center',gap:'12px',width:'100%',maxWidth:'360px',padding:'11px 14px',borderRadius:'12px',cursor:'pointer',fontFamily:'inherit',textAlign:'left',color:'#fff',border:on?'2px solid #fff':'2px solid transparent',boxShadow:on?`0 0 0 2px ${c[1]}`:'0 2px 8px rgba(0,0,0,0.12)',background:`linear-gradient(120deg, ${c[0]} 0%, ${c[0]} 55%, ${c[1]} 140%)`}}>
-      <span style={{width:'26px',height:'26px',borderRadius:'50%',flexShrink:0,background:`linear-gradient(135deg, ${c[0]} 50%, ${c[1]} 50%)`,boxShadow:'0 0 0 2px rgba(255,255,255,0.6)'}}/>
-      <span style={{display:'flex',flexDirection:'column',gap:'1px',minWidth:0}}>
-        <span style={{fontSize:'14px',fontWeight:900}}>{lbl}</span>
-        <span style={{fontSize:'11.5px',fontWeight:700,opacity:0.82}}>{m.occasion?`${m.occasion} theme · `:''}{seasonUntil(v)}</span>
-      </span>
-      <span style={{marginLeft:'auto',display:'flex',alignItems:'center',gap:'5px',fontSize:'11.5px',fontWeight:900}}>{on?<><Ico n="check" s={14} c="#fff" w={3}/>On</>:'Try it'}</span>
-    </button>); });
+  // Slim rows, so several seasonal themes can sit here without crowding.
+  const specialCards = specialOptions.length>0 && (
+    <div style={{display:'flex',flexDirection:'column',border:'1px solid var(--border)',borderRadius:'12px',overflow:'hidden',background:'var(--surface-2)'}}>
+      {specialOptions.map(([v,lbl],i)=>{ const m=SEASON_META[v]||{}, c=m.colors||['#64748b','#cbd5e1'], on=themeMode===v; return (
+        <button key={v} type="button" aria-pressed={on} title={m.occasion?`${m.occasion} theme`:undefined} onClick={()=>setTheme(v)} className="tap-row" style={{display:'flex',alignItems:'center',gap:'11px',width:'100%',minHeight:'48px',padding:'10px 14px',border:'none',borderTop:i?'1px solid var(--border-2)':'none',cursor:'pointer',fontFamily:'inherit',textAlign:'left',background:on?'var(--tint-brass)':'transparent',color:'var(--ink)'}}>
+          <span style={{width:'18px',height:'18px',borderRadius:'50%',flexShrink:0,background:`linear-gradient(135deg, ${c[0]} 50%, ${c[1]} 50%)`,boxShadow:'0 0 0 1px rgba(0,0,0,0.15)'}}/>
+          <span style={{fontSize:'15px',fontWeight:on?900:800,minWidth:0,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{lbl}</span>
+          <span style={{marginLeft:'auto',display:'flex',alignItems:'center',gap:'8px',flexShrink:0}}>
+            <span style={{fontSize:'12.5px',fontWeight:600,color:'var(--quiet)'}}>{seasonUntil(v).replace(/^until/,'to')}</span>
+            {on&&<Ico n="check" s={15} c="var(--accent)" w={3}/>}
+          </span>
+        </button>); })}
+    </div>
+  );
   const themeButtons = everydayOptions.map(([v,lbl])=>(
     <button key={v} data-seg-key={v} onClick={()=>setTheme(v)} style={{position:'relative',zIndex:1,flexShrink:0,whiteSpace:'nowrap',padding:'6px 12px',borderRadius:'9px',border:'none',fontFamily:'inherit',fontWeight:900,fontSize:'12px',cursor:'pointer',background:'transparent',color:themeMode===v?'#fff':'var(--muted)'}}>{lbl}</button>
   ));
@@ -479,19 +484,19 @@ export function TabSettings({
             offsetLeft/offsetWidth measurements are unaffected by scroll
             position, so the pill still lands correctly either way. */}
         {isWide ? (<>
-          {specialCards.length>0&&secHead('Everyday')}
+          {specialCards&&secHead('Everyday')}
           <SegSlider activeKey={themeMode} trackStyle={{display:'flex',gap:'6px',overflowX:'auto',padding:'3px 1px'}} indicatorStyle={{...themeIndicator,opacity:specialActive?0:1}}>{themeButtons}</SegSlider>
-          {specialCards.length>0&&<div style={{marginTop:'14px'}}>{secHead('Special')}<div style={{display:'flex',flexWrap:'wrap',gap:'8px'}}>{specialCards}</div></div>}
+          {specialCards&&<div style={{marginTop:'14px',maxWidth:'420px'}}>{secHead('Special')}{specialCards}</div>}
         </>) : (
           /* Phone: a native dropdown (the OS wheel/sheet picker) instead of
              a sideways-scrolling row — fourteen themes no longer fit. */
           <>
-          {specialCards.length>0&&<div style={{marginBottom:'14px'}}>{secHead('Special')}<div style={{display:'flex',flexDirection:'column',gap:'8px'}}>{specialCards}</div></div>}
-          {specialCards.length>0&&secHead('All themes')}
+          {specialCards&&<div style={{marginBottom:'14px'}}>{secHead('Special')}{specialCards}</div>}
+          {specialCards&&secHead('All themes')}
           <div style={{position:'relative'}}>
             <AppSelect aria-label="Theme" value={themeMode} onChange={e=>setTheme(e.target.value)} style={{width:'100%',appearance:'none',WebkitAppearance:'none',padding:'12px 40px 12px 14px',borderRadius:'11px',border:'1px solid var(--border)',background:'var(--surface-2)',color:'var(--ink)',fontFamily:'inherit',fontWeight:800,fontSize:'16px',cursor:'pointer'}}>
               {specialOptions.length>0 ? <>
-                <optgroup label={`Special · ${seasonUntil(specialOptions[0][0])}`}>{specialOptions.map(([v,lbl])=><option key={v} value={v}>{lbl}</option>)}</optgroup>
+                <optgroup label="Special">{specialOptions.map(([v,lbl])=><option key={v} value={v} data-note={seasonUntil(v).replace(/^until/,'to')}>{lbl}</option>)}</optgroup>
                 <optgroup label="Everyday">{everydayOptions.map(([v,lbl])=><option key={v} value={v}>{lbl}</option>)}</optgroup>
               </> : themeOptions.map(([v,lbl])=><option key={v} value={v}>{lbl}</option>)}
             </AppSelect>
