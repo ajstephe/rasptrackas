@@ -1230,15 +1230,33 @@ export function TabSummary({
                           if (!date) return <div key={`e${di}`}/>;
                           const info = dayInfo(date), look = dayLook(info), isToday = info.ds===todayStr;
                           const label = info.totalHrs>0 ? fmtHrs(info.totalHrs) : info.hasPA ? 'PA' : info.hasToil ? 'TOIL' : info.hasOT ? '•' : '';
+                          // Overtime and PA are claimed separately (CARMS / PSOP), so
+                          // each gets its own line and its own status colour.
+                          const fut = info.ds>todayStr;
+                          const otEs = info.dEntries.filter(e=>{ const c=calcEntry(e); return c.h1+c.h2+c.h3>0; });
+                          const paEs = info.dEntries.filter(e=>e.paRate&&e.paRate!=='None');
+                          const paRates = [...new Set(paEs.map(e=>e.paRate))];
+                          const stOf = (es,done) => fut ? 'plan' : es.every(done) ? 'done' : 'todo';
+                          const lines = [
+                            otEs.length>0 && {k:'ot', txt:(paEs.length>0 ? `${+info.totalHrs.toFixed(2)}h` : fmtHrs(info.totalHrs)), st:stOf(otEs,isOtSubmitted), what:'overtime'},
+                            paEs.length>0 && {k:'pa', txt:paRates.length===1?paRates[0]:'PA', st:stOf(paEs,isPaSubmitted), what:paRates.join(' and ')},
+                          ].filter(Boolean);
+                          const stFg = st => st==='done'?'var(--text-green-deep)':st==='todo'?'var(--text-red-deep)':'var(--exp-ink)';
+                          const stWord = st => st==='done'?'submitted':st==='todo'?'to submit':'planned';
+                          const ariaBits = lines.length ? lines.map(l=>`${l.k==='ot'?l.txt+' ':''}${l.what} ${stWord(l.st)}`).join(', ') : label;
                           return (
-                            <button key={info.ds} type="button" aria-label={`${date.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}${label?`, ${label}`:''}`}
+                            <button key={info.ds} type="button" aria-label={`${date.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}${ariaBits?`, ${ariaBits}`:''}`}
                               onClick={()=>{ if (info.hasOT) setSelectedCalDay(info); else setConfirmCreateDay(info.ds); }}
-                              style={{height:isWide?'64px':'50px',minWidth:0,width:'100%',borderRadius:'9px',border:isToday?`2px solid ${BRASS}`:look?look.bd:'1px solid var(--border-2)',background:look?look.bg:'var(--surface)',cursor:'pointer',fontFamily:'inherit',padding:'4px 5px',display:'flex',flexDirection:'column',alignItems:'flex-start',justifyContent:'space-between',textAlign:'left'}}>
+                              style={{height:isWide?'64px':'56px',minWidth:0,width:'100%',borderRadius:'9px',border:isToday?`2px solid ${BRASS}`:look?look.bd:'1px solid var(--border-2)',background:look?look.bg:'var(--surface)',cursor:'pointer',fontFamily:'inherit',padding:'4px 5px',display:'flex',flexDirection:'column',alignItems:'flex-start',justifyContent:'space-between',textAlign:'left'}}>
                               <span style={{display:'flex',alignItems:'baseline',gap:'4px',width:'100%',lineHeight:1}}>
                                 <span style={{fontSize:isWide?'8.5px':'7.5px',fontWeight:900,letterSpacing:'0.04em',textTransform:'uppercase',color:date.getMonth()%2===0?'#2563eb':'#0d9488'}}>{date.toLocaleDateString('en-GB',{month:'short'})}</span>
                                 <span style={{marginLeft:'auto',fontSize:'12.5px',fontWeight:800,color:isToday?BRASS:look?look.fg:'var(--muted)'}}>{date.getDate()}</span>
                               </span>
-                              {look&&<span style={{fontSize:isWide?'13px':'11.5px',fontWeight:900,color:look.fg,maxWidth:'100%',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{label}</span>}
+                              {look&&(lines.length===2
+                                ? <span style={{display:'flex',flexDirection:'column',gap:'1px',lineHeight:1.05,maxWidth:'100%'}}>
+                                    {lines.map(l=><span key={l.k} style={{fontSize:isWide?'12.5px':'10px',fontWeight:900,color:stFg(l.st),overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{l.st==='done'?'✓ ':''}{l.txt}</span>)}
+                                  </span>
+                                : <span style={{fontSize:isWide?'13px':'11.5px',fontWeight:900,color:look.fg,maxWidth:'100%',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{lines.length===1&&lines[0].k==='pa'?lines[0].txt:label}</span>)}
                             </button>
                           );
                         })}
@@ -1251,6 +1269,7 @@ export function TabSummary({
                 {[['To submit','var(--tint-red)','none'],['Submitted','var(--tint-green)','none'],['Planned','var(--exp-tint)','1px dashed var(--exp)']].map(([l,bg,bd])=>(
                   <span key={l} style={{display:'inline-flex',alignItems:'center',gap:'6px'}}><i style={{width:'12px',height:'12px',borderRadius:'4px',background:bg,border:bd==='none'?`1px solid color-mix(in srgb, ${l==='To submit'?'#dc2626':'#059669'} 45%, transparent)`:bd}}/>{l}</span>
                 ))}
+                <span style={{display:'inline-flex',alignItems:'center',gap:'4px'}}><b style={{color:'var(--text-green-deep)'}}>✓</b>part submitted</span>
                 <span style={{marginLeft:'auto',color:'var(--quiet)'}}>{isWide?'Click':'Tap'} a day to open or log it</span>
               </div>
             </div>
