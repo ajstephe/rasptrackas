@@ -1,4 +1,4 @@
-import { themeInSeason } from '../seasonal.js';
+import { themeInSeason, SEASONAL_THEMES, SEASON_META, seasonUntil } from '../seasonal.js';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CURRENT_FY_YEAR, PAY_PERIODS, generateFYPeriods, localDateStr, getUKTaxYearStart } from '../lib/payPeriods.js';
@@ -297,7 +297,22 @@ export function TabSettings({
 
   const themeIndicator = {background:BRASS,borderRadius:'9px',boxShadow:`0 4px 11px ${pillShadow}`};
   const themeOptions = THEME_OPTIONS.filter(([v])=>themeInSeason(v));
-  const themeButtons = themeOptions.map(([v,lbl])=>(
+  // Seasonal themes sit in their own "Special" section, apart from the
+  // everyday ones.
+  const specialOptions = themeOptions.filter(([v])=>SEASONAL_THEMES[v]);
+  const everydayOptions = themeOptions.filter(([v])=>!SEASONAL_THEMES[v]);
+  const specialActive = !!SEASONAL_THEMES[themeMode];
+  const secHead = txt => <div style={{fontSize:'10.5px',fontWeight:900,letterSpacing:'0.08em',textTransform:'uppercase',color:'var(--quiet)',margin:'2px 2px 6px'}}>{txt}</div>;
+  const specialCards = specialOptions.map(([v,lbl])=>{ const m=SEASON_META[v]||{}, c=m.colors||['#333','#999'], on=themeMode===v; return (
+    <button key={v} type="button" aria-pressed={on} onClick={()=>setTheme(v)} style={{display:'flex',alignItems:'center',gap:'12px',width:'100%',maxWidth:'360px',padding:'11px 14px',borderRadius:'12px',cursor:'pointer',fontFamily:'inherit',textAlign:'left',color:'#fff',border:on?'2px solid #fff':'2px solid transparent',boxShadow:on?`0 0 0 2px ${c[1]}`:'0 2px 8px rgba(0,0,0,0.12)',background:`linear-gradient(120deg, ${c[0]} 0%, ${c[0]} 55%, ${c[1]} 140%)`}}>
+      <span style={{width:'26px',height:'26px',borderRadius:'50%',flexShrink:0,background:`linear-gradient(135deg, ${c[0]} 50%, ${c[1]} 50%)`,boxShadow:'0 0 0 2px rgba(255,255,255,0.6)'}}/>
+      <span style={{display:'flex',flexDirection:'column',gap:'1px',minWidth:0}}>
+        <span style={{fontSize:'14px',fontWeight:900}}>{lbl}</span>
+        <span style={{fontSize:'11.5px',fontWeight:700,opacity:0.82}}>{m.occasion?`${m.occasion} theme · `:''}{seasonUntil(v)}</span>
+      </span>
+      <span style={{marginLeft:'auto',display:'flex',alignItems:'center',gap:'5px',fontSize:'11.5px',fontWeight:900}}>{on?<><Ico n="check" s={14} c="#fff" w={3}/>On</>:'Try it'}</span>
+    </button>); });
+  const themeButtons = everydayOptions.map(([v,lbl])=>(
     <button key={v} data-seg-key={v} onClick={()=>setTheme(v)} style={{position:'relative',zIndex:1,flexShrink:0,whiteSpace:'nowrap',padding:'6px 12px',borderRadius:'9px',border:'none',fontFamily:'inherit',fontWeight:900,fontSize:'12px',cursor:'pointer',background:'transparent',color:themeMode===v?'#fff':'var(--muted)'}}>{lbl}</button>
   ));
 
@@ -463,17 +478,26 @@ export function TabSettings({
             the track scrolls horizontally rather than wrapping — SegSlider's
             offsetLeft/offsetWidth measurements are unaffected by scroll
             position, so the pill still lands correctly either way. */}
-        {isWide ? (
-          <SegSlider activeKey={themeMode} trackStyle={{display:'flex',gap:'6px',overflowX:'auto',padding:'3px 1px'}} indicatorStyle={themeIndicator}>{themeButtons}</SegSlider>
-        ) : (
+        {isWide ? (<>
+          {specialCards.length>0&&<div style={{marginBottom:'14px'}}>{secHead('Special')}<div style={{display:'flex',flexWrap:'wrap',gap:'8px'}}>{specialCards}</div></div>}
+          {specialCards.length>0&&secHead('Everyday')}
+          <SegSlider activeKey={themeMode} trackStyle={{display:'flex',gap:'6px',overflowX:'auto',padding:'3px 1px'}} indicatorStyle={{...themeIndicator,opacity:specialActive?0:1}}>{themeButtons}</SegSlider>
+        </>) : (
           /* Phone: a native dropdown (the OS wheel/sheet picker) instead of
              a sideways-scrolling row — fourteen themes no longer fit. */
+          <>
+          {specialCards.length>0&&<div style={{marginBottom:'14px'}}>{secHead('Special')}<div style={{display:'flex',flexDirection:'column',gap:'8px'}}>{specialCards}</div></div>}
+          {specialCards.length>0&&secHead('All themes')}
           <div style={{position:'relative'}}>
             <AppSelect aria-label="Theme" value={themeMode} onChange={e=>setTheme(e.target.value)} style={{width:'100%',appearance:'none',WebkitAppearance:'none',padding:'12px 40px 12px 14px',borderRadius:'11px',border:'1px solid var(--border)',background:'var(--surface-2)',color:'var(--ink)',fontFamily:'inherit',fontWeight:800,fontSize:'16px',cursor:'pointer'}}>
-              {themeOptions.map(([v,lbl])=><option key={v} value={v}>{lbl}</option>)}
+              {specialOptions.length>0 ? <>
+                <optgroup label={`Special · ${seasonUntil(specialOptions[0][0])}`}>{specialOptions.map(([v,lbl])=><option key={v} value={v}>{lbl}</option>)}</optgroup>
+                <optgroup label="Everyday">{everydayOptions.map(([v,lbl])=><option key={v} value={v}>{lbl}</option>)}</optgroup>
+              </> : themeOptions.map(([v,lbl])=><option key={v} value={v}>{lbl}</option>)}
             </AppSelect>
             <span aria-hidden="true" style={{position:'absolute',right:'14px',top:'50%',transform:'translateY(-50%)',pointerEvents:'none',color:'var(--muted)',display:'flex'}}><Ico n="cD" s={16} w={2.4}/></span>
           </div>
+          </>
         )}
       </div>}
 

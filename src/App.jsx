@@ -1,7 +1,7 @@
 import { isSetUp } from './components/SetupCard.jsx';
 import { deductionsFor } from './lib/deductions.js';
 import AnnualStatement from './components/AnnualStatement.jsx';
-import { themeInSeason, SEASONAL_THEMES, seasonKey, rememberPreSeasonTheme, preSeasonTheme, seasonNoticeSeen, markSeasonNoticeSeen } from './seasonal.js';
+import { themeInSeason, SEASONAL_THEMES, SEASON_META, seasonUntil, seasonKey, rememberPreSeasonTheme, preSeasonTheme, seasonNoticeSeen, markSeasonNoticeSeen } from './seasonal.js';
 import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback, lazy, Suspense } from "react";
 import { createPortal, flushSync } from "react-dom";
 // @supabase/supabase-js is dynamically imported inside App() itself (see
@@ -149,15 +149,35 @@ function SidebarThemes({ themeMode, setTheme, THEME }) {
   }, [open]);
   const cur = SB_THEMES.find(t=>t[0]===themeMode) || SB_THEMES[0];
   const sbThemes = SB_THEMES.filter(t=>themeInSeason(t[0]));
+  // Seasonal themes get their own "Special" section above the everyday ones.
+  const sbSpecial = sbThemes.filter(t=>SEASONAL_THEMES[t[0]]);
+  const sbEveryday = sbThemes.filter(t=>!SEASONAL_THEMES[t[0]]);
+  const sbHead = txt => <div role="presentation" style={{fontSize:'10px',fontWeight:900,letterSpacing:'0.08em',textTransform:'uppercase',color:'var(--quiet)',padding:'6px 9px 4px'}}>{txt}</div>;
   return (
     <div ref={boxRef} className="sidebar-theme-box" style={{marginTop:'auto',position:'relative',paddingTop:'12px'}}>
       {/* Rendered into <body>: inside the sidebar (fixed, overflow hidden) Safari
           clipped the panel away entirely, so it opened invisibly. */}
-      {open&&pos&&createPortal(<div ref={panelRef} role="listbox" aria-label="Theme" style={{fontFamily:'var(--app-font)',color:'var(--ink)',position:'fixed',left:`${pos.left}px`,bottom:`${pos.bottom}px`,width:'400px',maxWidth:`calc(100vw - ${pos.left + 12}px)`,maxHeight:'calc(100vh - 24px)',overflowY:'auto',boxSizing:'border-box',background:'var(--surface)',border:'1px solid var(--border-2)',borderRadius:'13px',boxShadow:'0 12px 32px rgba(0,0,0,0.28)',padding:'8px',display:'grid',gridTemplateColumns:'1fr 1fr',gridAutoFlow:'column',gridTemplateRows:`repeat(${Math.ceil(sbThemes.length/2)}, auto)`,gap:'2px 6px',zIndex:50}}>
-        {sbThemes.map(([v,lbl,c])=>{ const on=themeMode===v; return (
+      {open&&pos&&createPortal(<div ref={panelRef} role="listbox" aria-label="Theme" style={{fontFamily:'var(--app-font)',color:'var(--ink)',position:'fixed',left:`${pos.left}px`,bottom:`${pos.bottom}px`,width:'400px',maxWidth:`calc(100vw - ${pos.left + 12}px)`,maxHeight:'calc(100vh - 24px)',overflowY:'auto',boxSizing:'border-box',background:'var(--surface)',border:'1px solid var(--border-2)',borderRadius:'13px',boxShadow:'0 12px 32px rgba(0,0,0,0.28)',padding:'8px',zIndex:50}}>
+        {sbSpecial.length>0&&<>
+          {sbHead('Special')}
+          {sbSpecial.map(([v,lbl,c])=>{ const on=themeMode===v, m=SEASON_META[v]||{}; return (
+            <button key={v} role="option" aria-selected={on} onClick={()=>{ setTheme(v); setOpen(false); }} className="tap-row" style={{width:'100%',display:'flex',alignItems:'center',gap:'11px',padding:'10px 11px',borderRadius:'10px',cursor:'pointer',fontFamily:'inherit',textAlign:'left',color:'#fff',border:on?'2px solid #fff':'2px solid transparent',boxShadow:on?`0 0 0 2px ${c[1]}`:'none',background:`linear-gradient(120deg, ${c[0]} 0%, ${c[0]} 55%, ${c[1]} 140%)`}}>
+              <SbSwatch c={c} size={22} ring="rgba(255,255,255,0.6)"/>
+              <span style={{display:'flex',flexDirection:'column',gap:'1px',minWidth:0}}>
+                <span style={{fontSize:'13.5px',fontWeight:900}}>{lbl}</span>
+                <span style={{fontSize:'11px',fontWeight:700,opacity:0.8}}>{m.occasion?`${m.occasion} · `:''}{seasonUntil(v)}</span>
+              </span>
+              {on&&<span style={{marginLeft:'auto',display:'flex'}}><Ico n="check" s={14} c="#fff" w={3}/></span>}
+            </button>); })}
+          <div style={{height:'1px',background:'var(--border-2)',margin:'8px 2px 2px'}}/>
+          {sbHead('Everyday')}
+        </>}
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gridAutoFlow:'column',gridTemplateRows:`repeat(${Math.ceil(sbEveryday.length/2)}, auto)`,gap:'2px 6px'}}>
+        {sbEveryday.map(([v,lbl,c])=>{ const on=themeMode===v; return (
           <button key={v} role="option" aria-selected={on} onClick={()=>{ setTheme(v); setOpen(false); }} className="tap-row" style={{display:'flex',alignItems:'center',gap:'9px',padding:'7px 9px',borderRadius:'8px',border:'none',cursor:'pointer',fontFamily:'inherit',fontSize:'12.5px',fontWeight:on?900:700,textAlign:'left',background:on?'var(--tint-brass)':'transparent',color:'var(--ink)'}}>
             <SbSwatch c={c} size={14}/>{lbl}{on&&<span style={{marginLeft:'auto',display:'flex'}}><Ico n="check" s={12} c="var(--ink)" w={3}/></span>}
           </button>); })}
+        </div>
       </div>, document.body)}
       <button ref={btnRef} onClick={()=>setOpen(o=>!o)} aria-haspopup="listbox" aria-expanded={open} aria-label={`Theme: ${cur[1]}`} style={{width:'100%',minHeight:'50px',boxSizing:'border-box',display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',gap:'2px',padding:'9px 11px',borderRadius:'10px',border:`1px solid ${THEME.sidebarBtnBorder}`,background:THEME.sidebarBtnBg,cursor:'pointer',fontFamily:'inherit',fontSize:'12.5px',fontWeight:800,color:THEME.brassLight}}>
         <span style={{display:'flex',alignItems:'center',gap:'7px'}}><SbSwatch c={cur[2]} size={14}/> Theme</span>

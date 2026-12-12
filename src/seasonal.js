@@ -5,6 +5,15 @@ export const SEASONAL_THEMES = {
   festive: [11, 30, 12, 31], // Festive: 30 Nov – 31 Dec, gone on New Year's Day
 };
 
+// How a seasonal theme is presented in the pickers' "Special" section.
+export const SEASON_META = {
+  festive: { occasion: 'Christmas', colors: ['#0e2419', '#c8102e'] },
+};
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sept','Oct','Nov','Dec'];
+// "until 31 Dec": the last day a seasonal theme is offered.
+export const seasonUntil = id => { const w = SEASONAL_THEMES[id]; return w ? `until ${w[3]} ${MON[w[2] - 1]}` : ''; };
+export const isSpecialTheme = id => !!SEASONAL_THEMES[id];
+
 // Demo switch, previews and local builds only (never production): open a
 // preview link with ?festive to make Festive available out of season, for
 // showing it off. It lasts for that browser tab's session.

@@ -18,6 +18,10 @@ const flatten = children => {
     if (!isValidElement(ch)) return;
     if (ch.type === 'option') {
       out.push({ value: String(ch.props.value ?? ''), label: ch.props.children, disabled: !!ch.props.disabled });
+    } else if (ch.type === 'optgroup') {
+      // An <optgroup>'s label becomes a heading above its options.
+      if (ch.props.label) out.push({ heading: ch.props.label, key: 'h:' + out.length });
+      out.push(...flatten(ch.props.children));
     } else if (ch.props && ch.props.children) out.push(...flatten(ch.props.children));
   });
   return out;
@@ -26,7 +30,8 @@ const flatten = children => {
 const isPhone = () => typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 719px), (pointer: coarse) and (max-width: 1024px)').matches;
 
 export function AppSelect({ value, onChange, children, style, disabled, id, title, ...rest }) {
-  const options = flatten(children);
+  const items = flatten(children);
+  const options = items.filter(o => !o.heading);
   const current = options.find(o => o.value === String(value ?? ''));
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -74,7 +79,8 @@ export function AppSelect({ value, onChange, children, style, disabled, id, titl
   const { appearance, WebkitAppearance, ...btnStyle } = style || {};
   const list = (
     <div ref={listRef} role="listbox" aria-label={label} onKeyDown={onListKey} style={{ overflowY: 'auto', overscrollBehavior: 'contain', padding: '6px', display: 'flex', flexDirection: 'column', gap: '2px', ...(phone ? { maxHeight: '60vh' } : { maxHeight: pos ? pos.maxH + 'px' : '320px' }) }}>
-      {options.map(o => {
+      {items.map(o => {
+        if (o.heading) return <div key={o.key} role="presentation" style={{ fontSize: '11px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.07em', color: 'var(--quiet)', padding: phone ? '10px 14px 4px' : '8px 12px 3px' }}>{o.heading}</div>;
         const on = o.value === String(value ?? '');
         return (
           <button key={o.value} type="button" role="option" aria-selected={on} aria-disabled={o.disabled || undefined} disabled={o.disabled}
