@@ -2,6 +2,7 @@ import { AppSelect } from './AppSelect.jsx';
 import { useState } from 'react';
 import { fmtHrs } from '../lib/format.js';
 import { localDateStr } from '../lib/payPeriods.js';
+import { addMonthsISO, TOIL_EXPIRY_MONTHS } from '../lib/toilExpiry.js';
 import { Ico } from './Icons.jsx';
 import { useCountUp } from '../lib/useCountUp.js';
 
@@ -54,13 +55,41 @@ export function TabToil({ isWide, S, MONO, setDatePickerFor, setDatePickerMonth,
   const daysTo = d => Math.round((new Date(d+'T12:00:00') - new Date(today+'T12:00:00'))/86400000);
   const longDate = d => { const dt = new Date(d+'T12:00:00'); return dt.toLocaleDateString('en-GB', isWide || dt.getFullYear()!==new Date().getFullYear() ? {weekday:'short',day:'numeric',month:'short',year:'numeric'} : {weekday:'short',day:'numeric',month:'short'}); };
   const paidSoFar = expiredRows.reduce((a,r)=>a+(r.paid||0),0);
-  const expiryCard = (upcoming.length>0 || expiredRows.length>0) && (
+  // How expiry works, in full (rules in lib/toilExpiry.js). Always on the
+  // page, folded away under a one-line gist so it doesn't crowd the tab.
+  const dm = d => new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}).replace(/\bSep\b/,'Sept');
+  const exExpiry = addMonthsISO(today, TOIL_EXPIRY_MONTHS);
+  const helpPoints = [
+    ['When the clock starts', `TOIL is banked the day the shift is marked submitted, not the day you worked it. It lasts ${TOIL_EXPIRY_MONTHS} months from then. Shifts still waiting to submit aren't banked yet, so their clock hasn't started.`],
+    ['Example', `Submitted today, ${dm(today)}, it expires on ${dm(exExpiry)}. If that month is shorter, it's the month's last day (30 Nov → 28 Feb). You can still take it on the expiry day itself.`],
+    ['Oldest first', 'Time off you record comes off your oldest TOIL first, so the hours closest to expiring get used up before newer ones.'],
+    ['Booking ahead', 'TOIL taken on a future date can only come from hours that are still in date on that day.'],
+    ['If it expires', "Whatever's left isn't lost. It's paid as overtime at the rate you earned it (1.33×, 1.5× or 2×), in the pay month that covers the expiry date, as if submitted that day. It shows in the ledger as Expired and in Summary as expired TOIL."],
+  ];
+  const expiryHelp = (
+    <details className="toil-help" style={{marginBottom:'2px'}}>
+      <summary style={{cursor:'pointer',listStyle:'none',display:'flex',alignItems:'flex-start',gap:'8px',fontSize:'12px',fontWeight:600,color:'var(--muted)',lineHeight:1.5}}>
+        <span style={{flex:1,minWidth:0}}>TOIL expires {TOIL_EXPIRY_MONTHS} months after it's banked. Anything left then is paid as overtime.</span>
+        <span style={{flexShrink:0,display:'inline-flex',alignItems:'center',gap:'4px',fontWeight:800,color:'var(--text-amber-deep)'}}>How it works<span className="toil-help-chev" style={{display:'inline-flex',transition:'transform 0.2s'}}><Ico n="cD" s={11} c="var(--text-amber-deep)" w={2.6}/></span></span>
+      </summary>
+      <div style={{display:'flex',flexDirection:'column',gap:'8px',marginTop:'10px',padding:'12px',borderRadius:'10px',background:'var(--tint-amber)'}}>
+        {helpPoints.map(([h,t])=>(
+          <div key={h}>
+            <div style={{fontSize:'12px',fontWeight:900,color:'var(--text-amber-deep)'}}>{h}</div>
+            <div style={{fontSize:'12px',fontWeight:600,color:'var(--ink)',lineHeight:1.5,marginTop:'1px'}}>{t}</div>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+  const hasExpiry = upcoming.length>0 || expiredRows.length>0;
+  const expiryCard = (
     <div style={{...S.card,marginBottom:'12px',borderLeft:'4px solid #d97706'}}>
       <div style={{display:'flex',alignItems:'center',gap:'8px',marginBottom:'4px'}}>
         <Ico n="clock" s={16} c="#d97706" w={2.4}/>
-        <div style={{fontSize:'14px',fontWeight:900,color:'var(--ink)'}}>Use it or it's paid</div>
+        <div style={{fontSize:'14px',fontWeight:900,color:'var(--ink)'}}>{hasExpiry?"Use it or it's paid":'How TOIL expiry works'}</div>
       </div>
-      <div style={{fontSize:'12px',fontWeight:600,color:'var(--muted)',lineHeight:1.5,marginBottom:upcoming.length?'10px':'4px'}}>TOIL expires 3 months after it's banked. Anything left then is paid as overtime, at the rate you earned it, in the pay month it expires. Your oldest TOIL is used first.</div>
+      <div style={{marginBottom:upcoming.length?'10px':'4px'}}>{expiryHelp}</div>
       {upcoming.slice(0,4).map(b=>{ const n = daysTo(b.expiresOn), soon = n<=28;
         return (
           <div key={b.id} style={{display:'grid',gridTemplateColumns:'auto minmax(0,1fr) auto',columnGap:'12px',alignItems:'center',padding:'9px 10px',borderRadius:'10px',marginTop:'6px',background:soon?'var(--tint-amber)':'var(--surface-2)'}}>

@@ -5160,6 +5160,8 @@ export default function App() {
         @keyframes subtlePulse{0%{opacity:0.5}20%{opacity:1}40%{opacity:0.5}60%{opacity:1}80%,100%{opacity:0.5}}
         @keyframes entryFlash{0%{box-shadow:0 0 0 0 rgba(37,99,235,0.45)}60%{box-shadow:0 0 0 10px rgba(37,99,235,0)}100%{box-shadow:0 0 0 0 rgba(37,99,235,0)}}
         .entry-flash{animation:entryFlash 1.4s ease-out 2}
+        .toil-help summary::-webkit-details-marker{display:none}
+        .toil-help[open] .toil-help-chev{transform:rotate(180deg)}
         @keyframes carmsPulse{
           0%{box-shadow:0 0 0 0 rgba(37,99,235,0.6); transform:scale(1);}
           20%{box-shadow:0 0 0 16px rgba(37,99,235,0); transform:scale(1.02);}
