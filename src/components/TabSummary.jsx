@@ -1250,21 +1250,32 @@ export function TabSummary({
             </div>
           );
           const g = carmsOutstanding.groups.find(g=>g.periodIdx===cIdx);
-          const breakdown = (
+          const breakdownRows = periodBreakdownRows({pb, tierHours:pTierHours, tierGross:pTierGross, tierDates:pTierDates, paCount:{PA1:ppa1,PA2:ppa2,PA3:ppa3}, paGross:pPaGross, paDates:pPaDates, toilWorked:pToilWorked, toilBanked:pToilBanked, toilWaiting:pToilWaiting, carmsGroup:g, periodIdx:cIdx});
+          // On a computer the breakdown sits open under the calendar, beside
+          // the shift cards; a phone keeps it folded under the shifts.
+          const breakdown = isWide ? (
+            <div style={{...S.card,padding:'14px 16px'}}>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:'10px',marginBottom:'6px'}}>
+                <span style={{fontSize:'14px',fontWeight:900,color:'var(--ink)'}}>Pay breakdown</span>
+                <span style={{fontSize:'12px',fontWeight:700,color:'var(--quiet)'}}>What makes up {payLabel(cPeriod.month)}</span>
+              </div>
+              {breakdownRows}
+            </div>
+          ) : (
             <details style={{...S.card,padding:'0'}}>
               <summary style={{cursor:'pointer',padding:'13px 16px',fontSize:'14px',fontWeight:800,color:'var(--ink)'}}>Pay breakdown · {payLabel(cPeriod.month)}</summary>
-              <div style={{padding:'0 16px 14px'}}>
-                {periodBreakdownRows({pb, tierHours:pTierHours, tierGross:pTierGross, tierDates:pTierDates, paCount:{PA1:ppa1,PA2:ppa2,PA3:ppa3}, paGross:pPaGross, paDates:pPaDates, toilWorked:pToilWorked, toilBanked:pToilBanked, toilWaiting:pToilWaiting, carmsGroup:g, periodIdx:cIdx})}
-              </div>
+              <div style={{padding:'0 16px 14px'}}>{breakdownRows}</div>
             </details>
           );
           return (
             <div style={{display:'flex',flexDirection:'column',gap:'12px'}}>
               {header}
               {isWide
-                ? <div style={{display:'grid',gridTemplateColumns:'minmax(0,1.25fr) minmax(0,1fr)',gap:'12px',alignItems:'start'}}>{cal}{shifts}</div>
-                : <>{cal}{shifts}</>}
-              {breakdown}
+                ? <div style={{display:'grid',gridTemplateColumns:'minmax(0,1.25fr) minmax(0,1fr)',gap:'12px',alignItems:'start'}}>
+                    <div style={{display:'flex',flexDirection:'column',gap:'12px',minWidth:0}}>{cal}{breakdown}</div>
+                    {shifts}
+                  </div>
+                : <>{cal}{shifts}{breakdown}</>}
               {renderFYTotalsCard()}
             </div>
           );
