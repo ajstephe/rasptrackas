@@ -1166,7 +1166,7 @@ export function TabSummary({
             return a + (c.h1+c.h2+c.h3>0&&c.ot>0&&isOtSubmitted(e)&&!inPb.has(`${e.id}:ot`)?c.ot:0); },0);
           const paElsewhere = cEntries.reduce((a,e)=>{ if (e.date>todayStr) return a; const c=calcEntry(e);
             return a + (c.pa>0&&isPaSubmitted(e)&&!inPb.has(`${e.id}:pa`)?c.pa:0); },0);
-          const notes = [toilPaid>0.005&&`Submitted includes ${fmtGBP(toilPaid)} of expired TOIL, paid as overtime (see TOIL).`, carriedIn>0.005&&`Submitted includes ${fmtGBP(carriedIn)} of overtime claimed this payday for shifts from an earlier pay period.`, paCarriedIn>0.005&&`Submitted includes ${fmtGBP(paCarriedIn)} of PA for shifts listed under other pay periods. PA is paid the month after it goes in.`, paidElsewhere>0.005&&`${fmtGBP(paidElsewhere)} of overtime here was submitted late, so it's paid in a later payday.`, paElsewhere>0.005&&`${fmtGBP(paElsewhere)} of PA for shifts here is paid on another payday.`].filter(Boolean);
+          const notes = [toilPaid>0.005&&`Submitted includes ${fmtGBP(toilPaid)} of expired TOIL, paid as overtime (see TOIL).`, carriedIn>0.005&&`Submitted includes ${fmtGBP(carriedIn)} of overtime claimed in ${payLabel(cPeriod.month)} for shifts from an earlier pay period.`, paCarriedIn>0.005&&`Submitted includes ${fmtGBP(paCarriedIn)} of PA for shifts listed under other pay periods. PA is paid the month after it goes in.`, paidElsewhere>0.005&&`${fmtGBP(paidElsewhere)} of overtime here was submitted late, so it's paid in a later payday.`, paElsewhere>0.005&&`${fmtGBP(paElsewhere)} of PA for shifts here is paid on another payday.`].filter(Boolean);
           const arrowBtn = (dir) => {
             const dis = dir<0 ? cIdx===0 : cIdx===11;
             return <button type="button" disabled={dis} aria-label={dir<0?'Previous pay period':'Next pay period'} onClick={()=>setCalPeriodIdx(i=>{ const cur=i===null?currPeriodIdx:i; return Math.min(11,Math.max(0,cur+dir)); })}
@@ -1202,7 +1202,7 @@ export function TabSummary({
           );
           const due = (otTodoN>0||paTodoN>0) && (
             <div style={{display:'flex',flexDirection:'column',gap:'6px'}}>
-              {otTodoN>0&&dueBar(otTodoN, 'Overtime', cPeriod.end>=todayStr ? `by ${sw?.byShort} for this payday` : `submit now, paid in ${submitWindow(todayStr)?.month||'a later month'}`, 'var(--tint-red)', 'var(--text-red-deep)', ()=>{ setCarmsFilter?.('ot'); goAwaits(); })}
+              {otTodoN>0&&dueBar(otTodoN, 'Overtime', cPeriod.end>=todayStr ? `by ${sw?.byShort} for ${payLabel(cPeriod.month)}` : `submit now, paid in ${submitWindow(todayStr)?.month||'a later month'}`, 'var(--tint-red)', 'var(--text-red-deep)', ()=>{ setCarmsFilter?.('ot'); goAwaits(); })}
               {paTodoN>0&&dueBar(paTodoN, 'PA', `by ${fmtD(paBy).replace(/\s\d{4}$/,'')} for ${payLabel(paNowMonth)}`, 'var(--tint-amber)', 'var(--text-amber-deep)', ()=>{ setCarmsFilter?.('pa'); goAwaits(); })}
             </div>
           );
