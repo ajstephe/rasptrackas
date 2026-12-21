@@ -55,6 +55,11 @@ export function TabSummary({
   // touch; only once it's decided 'x' do we call preventDefault to stop
   // the page's own vertical scroll for the remainder of the gesture.
   const calCardRef = useRef(null);
+  // A computer-sized screen that's still narrow (a small laptop, a tablet
+  // or foldable on its side): the calendar takes more of the width beside
+  // the shifts, and hours show in short form so they always fit a day.
+  const [tight, setTight] = useState(()=>typeof window!=='undefined' && window.innerWidth<1200);
+  useEffect(()=>{ const f=()=>setTight(window.innerWidth<1200); window.addEventListener('resize',f); return ()=>window.removeEventListener('resize',f); },[]);
   const calSwipeStartYRef = useRef(null);
   const calSwipeAxisRef = useRef(null);
 
@@ -1257,7 +1262,7 @@ export function TabSummary({
                         {week.map((date,di)=>{
                           if (!date) return <div key={`e${di}`}/>;
                           const info = dayInfo(date), look = dayLook(info), isToday = info.ds===todayStr;
-                          const label = info.totalHrs>0 ? fmtHrs(info.totalHrs) : info.hasPA ? 'PA' : info.hasToil ? 'TOIL' : info.hasOT ? '•' : '';
+                          const label = info.totalHrs>0 ? (tight&&isWide?`${+info.totalHrs.toFixed(2)}h`:fmtHrs(info.totalHrs)) : info.hasPA ? 'PA' : info.hasToil ? 'TOIL' : info.hasOT ? '•' : '';
                           // Overtime and PA are claimed separately (CARMS / PSOP), so
                           // each gets its own line and its own status colour.
                           const fut = info.ds>todayStr;
@@ -1334,7 +1339,7 @@ export function TabSummary({
             <div style={{display:'flex',flexDirection:'column',gap:'12px'}}>
               {header}
               {isWide
-                ? <div style={{display:'grid',gridTemplateColumns:'minmax(0,1.25fr) minmax(0,1fr)',gap:'12px',alignItems:'start'}}>
+                ? <div style={{display:'grid',gridTemplateColumns:tight?'minmax(0,1.7fr) minmax(0,1fr)':'minmax(0,1.25fr) minmax(0,1fr)',gap:'12px',alignItems:'start'}}>
                     <div style={{display:'flex',flexDirection:'column',gap:'12px',minWidth:0}}>{cal}{breakdown}</div>
                     {shifts}
                   </div>
