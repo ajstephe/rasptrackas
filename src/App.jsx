@@ -3193,7 +3193,9 @@ export default function App() {
         totalClaims += items.reduce((s,it)=>s+(it.otOutstanding?1:0)+(it.paOutstanding?1:0),0);
       }
     }); });
-    return { groups, totalAmount, totalClaims, totalOtAmount, totalPaAmount, periodCount: groups.length };
+    const otClaims = groups.reduce((s,g)=>s+g.items.filter(it=>it.otOutstanding).length,0);
+    const paClaims = groups.reduce((s,g)=>s+g.items.filter(it=>it.paOutstanding).length,0);
+    return { groups, totalAmount, totalClaims, otClaims, paClaims, totalOtAmount, totalPaAmount, periodCount: groups.length };
   },[entries, calcEntry, todayStr]);
 
   // Which subset of the outstanding list is currently shown — All /
