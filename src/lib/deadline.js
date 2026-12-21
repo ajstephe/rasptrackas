@@ -1,4 +1,5 @@
-import { generateFYPeriods, getFYStartYearFor } from './payPeriods.js';
+import { generateFYPeriods, getFYStartYearFor, addDaysToISO } from './payPeriods.js';
+import { paPayPeriodFor, paWindowFor } from './calc.js';
 import { payDateOf } from './payroll.js';
 import { payLabel } from './format.js';
 
@@ -29,3 +30,13 @@ export const submitWindow = d => {
 };
 export const daysUntil = (from, to) => Math.round((new Date(to + 'T12:00:00') - new Date(from + 'T12:00:00')) / 86400000);
 export { dm as shortDay, wdm as longDay };
+
+// PA's own deadline: PA that goes in during a calendar month is paid on the
+// next month's payday, so the deadline is that month's last day.
+export const paSubmitWindow = d => {
+  const p = paPayPeriodFor(d);
+  if (!p) return null;
+  const w = paWindowFor(p.month), nextP = paPayPeriodFor(addDaysToISO(w.end, 1));
+  return { period: p, month: payLabel(p.month), by: w.end, byShort: dm(w.end), byLong: wdm(w.end), payDate: payDateOf(p), paidOn: dm(payDateOf(p)),
+    next: nextP ? payLabel(nextP.month) : 'the next pay month' };
+};

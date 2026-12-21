@@ -40,7 +40,7 @@ import { stashPendingConsent, takePendingConsent } from './lib/legal.js';
 import {
   calcEntry as calcEntryPure,
   crossPeriodInfo as crossPeriodInfoPure,
-  isOtSubmitted, isPaSubmitted, effectiveOtDate, effectivePaDate,
+  isOtSubmitted, isPaSubmitted, effectiveOtDate, effectivePaDate, paPayDate, paWindowFor,
 } from './lib/calc.js';
 import { buildPayYear, runPayYear, entryNet as entryNetPure, partNets, claimedParts, payDateOf } from './lib/payroll.js';
 import { p45ForTaxYear } from './lib/forceMove.js';
@@ -2938,7 +2938,8 @@ export default function App() {
   const fyEntries = useMemo(()=>entries.filter(e=>
     (e.date>=FY_START&&e.date<=FY_END) ||
     (effectiveOtDate(e)>=FY_START&&effectiveOtDate(e)<=FY_END) ||
-    (effectivePaDate(e)>=FY_START&&effectivePaDate(e)<=FY_END)
+    (effectivePaDate(e)>=FY_START&&effectivePaDate(e)<=FY_END) ||
+    (paPayDate(e)>=FY_START&&paPayDate(e)<=FY_END)
   ),[entries]);
   const yearsWithData = useMemo(()=>{
     const set = new Set();
@@ -3777,7 +3778,7 @@ export default function App() {
     // month, so work in the window never silently vanishes.
     const inWindow = d => d!=null && (!start || d>=start) && (!end || d<=end);
     const fys = new Set();
-    entries.forEach(e=>{ [e.date, effectiveOtDate(e), effectivePaDate(e)].forEach(d=>{ if (d && (!start||!end||inWindow(d))) fys.add(getFYStartYearFor(d)); }); });
+    entries.forEach(e=>{ [e.date, effectiveOtDate(e), effectivePaDate(e), paPayDate(e)].forEach(d=>{ if (d && (!start||!end||inWindow(d))) fys.add(getFYStartYearFor(d)); }); });
     if (start) fys.add(getFYStartYearFor(start));
     if (end) fys.add(getFYStartYearFor(end));
     const payMonths = [...fys].sort((a,b)=>a-b).flatMap(fy=>payYearFor(fy));
@@ -5777,7 +5778,7 @@ export default function App() {
             breakdownView={breakdownView} setBreakdownView={setBreakdownView} defaultBreakdownView={defaultBreakdownView} setDefaultBreakdownView={setDefaultBreakdownView}
             currPeriodIdx={currPeriodIdx} calPeriodIdx={calPeriodIdx} setCalPeriodIdx={setCalPeriodIdx} expanded={expanded} setExpanded={setExpanded}
             calLegendExpanded={calLegendExpanded} setCalLegendExpanded={setCalLegendExpanded}
-            focusEntryId={focusEntryId} confirmDel={confirmDel} setConfirmDel={setConfirmDel} setPulsePeriodIdx={setPulsePeriodIdx}
+            focusEntryId={focusEntryId} confirmDel={confirmDel} setConfirmDel={setConfirmDel} setPulsePeriodIdx={setPulsePeriodIdx} setCarmsFilter={setCarmsFilter}
             setSelectedCalDay={setSelectedCalDay} setConfirmCreateDay={setConfirmCreateDay}
             PAY_PERIODS={PAY_PERIODS} fyEntries={fyEntries} totals={totals} carmsOutstanding={carmsOutstanding} todayStr={todayStr} entryNet={entryNet}
             calcEntry={calcEntry} crossPeriodInfo={crossPeriodInfo} renderDatePills={renderDatePills} renderFYTotalsCard={renderFYTotalsCard}

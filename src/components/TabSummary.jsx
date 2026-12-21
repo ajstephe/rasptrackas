@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { buildCalendarWeeks, localDateStr } from '../lib/payPeriods.js';
 import { KEYS, dualWrite } from '../lib/storage.js';
 import { fmt, fmtHrs, fmtGBP, fmtD, payLabel } from '../lib/format.js';
-import { isOtSubmitted, isPaSubmitted, effectiveOtDate, effectivePaDate, periodIdxForDate } from '../lib/calc.js';
+import { isOtSubmitted, isPaSubmitted, effectiveOtDate, paPayDate, paWindowFor, paPayMonthFor, paPayPeriodFor, periodIdxForDate } from '../lib/calc.js';
 import { RATE_TIER_LABEL } from '../lib/payRates.js';
 import { Ico } from './Icons.jsx';
 import { SegSlider } from './SegSlider.jsx';
@@ -20,7 +20,7 @@ export function TabSummary({
   breakdownView, setBreakdownView, defaultBreakdownView, setDefaultBreakdownView,
   currPeriodIdx, calPeriodIdx, setCalPeriodIdx, expanded, setExpanded,
   calLegendExpanded, setCalLegendExpanded,
-  focusEntryId, confirmDel, setConfirmDel, setPulsePeriodIdx,
+  focusEntryId, confirmDel, setConfirmDel, setPulsePeriodIdx, setCarmsFilter,
   setSelectedCalDay, setConfirmCreateDay,
   PAY_PERIODS, fyEntries, totals, carmsOutstanding, todayStr, entryNet,
   calcEntry, crossPeriodInfo, renderDatePills, renderFYTotalsCard,
@@ -38,7 +38,7 @@ export function TabSummary({
     if (e.date >= PAY_PERIODS[0].start) return false;
     const c = calcEntry(e);
     const inP = d => d>=p.start && d<=p.end;
-    return (c.h1+c.h2+c.h3>0 && isOtSubmitted(e) && inP(effectiveOtDate(e))) || (c.pa>0 && isPaSubmitted(e) && inP(effectivePaDate(e)));
+    return (c.h1+c.h2+c.h3>0 && isOtSubmitted(e) && inP(effectiveOtDate(e))) || (c.pa>0 && isPaSubmitted(e) && inP(paPayDate(e)));
   });
 
   // Purely a gesture-visual concern (not app state), so it's local rather
@@ -105,6 +105,11 @@ export function TabSummary({
       </div>
     );
     const section = {borderTop:'1px solid var(--border-2)',padding:'8px 0 2px'};
+    // Overtime and PA reach a payday from different windows: overtime
+    // submitted inside the pay period, PA in the calendar month before.
+    const wp = PAY_PERIODS[periodIdx], dShort = d => new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'}).replace(/\bSep\b/,'Sept');
+    const pw = wp ? paWindowFor(wp.month) : null;
+    const win = wp ? { ot:`${dShort(wp.start)} – ${dShort(wp.end)}`, pa:`${dShort(pw.start).split(' ')[0]} – ${dShort(pw.end)}` } : null;
     // Phones stack the gross · net figures under the heading: beside
     // "Protection Allowance" there wasn't room and "net" wrapped alone.
     const secHead = (lbl,col,gross,net) => (
@@ -139,7 +144,7 @@ export function TabSummary({
     );
     return (<>
       {!noOT&&<div style={section}>
-        {secHead('Overtime','var(--text-blue-deep)',pb.ot,pb.otResult.net)}
+        {secHead(win?`Overtime · submitted ${win.ot}`:'Overtime','var(--text-blue-deep)',pb.ot,pb.otResult.net)}
         {tier('t133','1.33×')}{tier('t150','1.5×')}{tier('t200','2×')}
         {pb.imported>0&&<div style={{padding:'7px 0'}}>
           <div style={{...lineRow,color:'var(--ink)'}}><span>Already paid (entered in More)</span><span style={{fontFamily:MONO}}>{fmt(pb.imported)}</span></div>
@@ -151,7 +156,7 @@ export function TabSummary({
         </div>}
       </div>}
       {!noPA&&<div style={section}>
-        {secHead('Protection Allowance','var(--text-amber-deep)',pb.pa,pb.paResult.net)}
+        {secHead(win?`PA · submitted ${win.pa}`:'Protection Allowance','var(--text-amber-deep)',pb.pa,pb.paResult.net)}
         {paLine('PA1')}{paLine('PA2')}{paLine('PA3')}
       </div>}
       {/* e.g. the Calendar's planned-shifts section */}
@@ -198,7 +203,7 @@ export function TabSummary({
     fyEntries.forEach(e=>{
       const c=calcEntry(e);
       const otCounted = isOtSubmitted(e) && periodIdxForDate(effectiveOtDate(e))===idx;
-      const paCounted = isPaSubmitted(e) && periodIdxForDate(effectivePaDate(e))===idx;
+      const paCounted = isPaSubmitted(e) && periodIdxForDate(paPayDate(e))===idx;
       const isCross = periodIdxForDate(e.date)!==idx;
       if (otCounted) {
         if (c.payH1>0) { tierHours.t133+=c.payH1; tierDates.t133.push({d:fmtD(e.date),counted:true,cross:isCross}); tierGross.t133+=c.ot1; }
@@ -206,9 +211,9 @@ export function TabSummary({
         if (c.payH3>0) { tierHours.t200+=c.payH3; tierDates.t200.push({d:fmtD(e.date),counted:true,cross:isCross}); tierGross.t200+=c.ot3; }
       }
       if (paCounted) {
-        if(e.paRate==='PA1'){pa1++; paDates.PA1.push({d:fmtD(e.date),counted:true,cross:isCross}); paGross.PA1+=c.pa;}
-        else if(e.paRate==='PA2'){pa2++; paDates.PA2.push({d:fmtD(e.date),counted:true,cross:isCross}); paGross.PA2+=c.pa;}
-        else if(e.paRate==='PA3'){pa3++; paDates.PA3.push({d:fmtD(e.date),counted:true,cross:isCross}); paGross.PA3+=c.pa;}
+        if(e.paRate==='PA1'){pa1++; paDates.PA1.push({d:fmtD(e.date),counted:true,cross:false}); paGross.PA1+=c.pa;}
+        else if(e.paRate==='PA2'){pa2++; paDates.PA2.push({d:fmtD(e.date),counted:true,cross:false}); paGross.PA2+=c.pa;}
+        else if(e.paRate==='PA3'){pa3++; paDates.PA3.push({d:fmtD(e.date),counted:true,cross:false}); paGross.PA3+=c.pa;}
       }
     });
     const totG=pb.combinedGross, totN=pb.combinedNet;
@@ -335,12 +340,20 @@ export function TabSummary({
       : !hasClaim ? <span style={{fontSize:'11.5px',fontWeight:700,color:'var(--quiet)'}}>Record only</span>
       : (otTodo||paTodo) ? <>{otTodo&&todo('Submit overtime',{ot:true})}{paTodo&&todo(`Submit ${e.paRate}`,{pa:true})}</>
       : <span style={{display:'inline-flex',alignItems:'center',gap:'3px',fontSize:'11.5px',fontWeight:800,color:'var(--text-green-deep)',whiteSpace:'nowrap'}}><Ico n="check" s={11} c="var(--text-green-deep)" w={3.2}/>Submitted</span>;
+    // Which payday each part is paid on: PA the month after it goes in,
+    // overtime by its pay period. PA's tag names its payday; overtime only
+    // gets one when it differs from PA's or from this shift's own period.
+    const paPaid = hasPA&&isPaSubmitted(e) ? paPayPeriodFor(e.paSubmittedDate||e.date) : null;
+    const otPaid = hrs>0&&c.ot>0&&isOtSubmitted(e) ? submitWindow(effectiveOtDate(e))?.period : null;
+    const ownP = submitWindow(e.date)?.period;
+    const otTag = otPaid && ((paPaid && otPaid.month!==paPaid.month) || otPaid.month!==ownP?.month);
     const tags = [
       e.takeAs==='toil'&&tag('TOIL','var(--tint-purple)','var(--tag-purple)'),
       e.takeAs==='mix'&&tag('Mix','var(--tint-purple)','var(--tag-purple)'),
-      hasPA&&tag(e.paRate,'var(--tint-amber)','var(--text-amber-deep)'),
+      hasPA&&tag(paPaid?`${e.paRate} · paid ${paPaid.short}`:e.paRate,'var(--tint-amber)','var(--text-amber-deep)'),
       late&&tag('Late claim','var(--tint-indigo)','var(--text-indigo-deep)'),
-      xp&&tag(`Paid in ${xp.label}`,'var(--tint-indigo)','var(--text-indigo-deep)'),
+      otTag&&tag(`Overtime · paid ${otPaid.short}`,'var(--tint-indigo)','var(--text-indigo-deep)'),
+      xp&&!hasPA&&!otTag&&tag(`Paid in ${xp.label}`,'var(--tint-indigo)','var(--text-indigo-deep)'),
       e.comments&&tag('Note','var(--chip-bg)','var(--muted)'),
     ].filter(Boolean);
     const gCol = fut?'var(--exp-ink)':'var(--text-navy)', nCol = fut?'var(--exp)':GRN;
@@ -369,9 +382,9 @@ export function TabSummary({
         {c.payH2>0&&lineItem(tierLbl(c.payH2,'1.5×',c.r.r150)+otState,fmt(c.ot2))}
         {c.payH3>0&&lineItem(tierLbl(c.payH3,'2×',c.r.r200)+otState,fmt(c.ot3))}
         {c.toilH>0&&lineItem(`${fmtHrs(c.toilH)} at ${RATE_TIER_LABEL[c.otRateTier]}× as TOIL${otState}`,`${fmtHrs(c.toilBanked)} banked`,'var(--text-purple-deep)')}
-        {hasPA&&lineItem(`${e.paRate}${fut?'':isPaSubmitted(e)?' · ✓ submitted':' · not submitted'}`,fmt(c.pa),'var(--text-amber-deep)')}
+        {hasPA&&lineItem(`${e.paRate}${fut?'':isPaSubmitted(e)?` · ✓ submitted · paid ${paPaid?.month.split(' ')[0]||''}`:` · not submitted (in by ${fmtD(paWindowFor(paPayMonthFor(todayStr)).end).replace(/\s\d{4}$/,'')} for ${payLabel(paPayMonthFor(todayStr))})`}`,fmt(c.pa),'var(--text-amber-deep)')}
         {!hasClaim&&!toilOnly&&<div style={{fontSize:'12.5px',fontWeight:600,color:'var(--muted)'}}>A record of the shift, with nothing to submit.</div>}
-        {xp&&<div style={{fontSize:'12px',fontWeight:600,color:'var(--text-indigo-deep)',marginTop:'4px'}}>{xp.both?'Overtime & PA':xp.ot?'Overtime':'PA'} paid in {xp.label}</div>}
+        {otTag&&<div style={{fontSize:'12px',fontWeight:600,color:'var(--text-indigo-deep)',marginTop:'4px'}}>Overtime paid in {payLabel(otPaid.month)}</div>}
         {e.comments&&<div style={{fontSize:'12.5px',fontStyle:'italic',color:'var(--ink)',borderLeft:'2px solid var(--border)',paddingLeft:'8px',margin:'8px 0 2px',whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{e.comments}</div>}
         <div style={{display:'flex',gap:'8px',marginTop:'10px',flexWrap:'wrap',alignItems:'center'}}>
           {otTodo&&<button type="button" onClick={ev=>quick(ev,{ot:true})} style={{...btn,display:'inline-flex',alignItems:'center',gap:'6px',background:'var(--tint-red)',border:'1px solid color-mix(in srgb, #dc2626 40%, transparent)',color:'var(--text-red-deep)'}}><Ico n="cal" s={12} c="var(--text-red-deep)"/>Submit overtime</button>}
@@ -1053,7 +1066,7 @@ export function TabSummary({
         fyEntries.forEach(e=>{
           const c = calcEntry(e);
           const otCounted = isOtSubmitted(e) && periodIdxForDate(effectiveOtDate(e))===cIdx;
-          const paCounted = isPaSubmitted(e) && periodIdxForDate(effectivePaDate(e))===cIdx;
+          const paCounted = isPaSubmitted(e) && periodIdxForDate(paPayDate(e))===cIdx;
           const isCross = periodIdxForDate(e.date)!==cIdx;
           if (otCounted) {
             if (c.payH1>0) { pTierHours.t133+=c.payH1; pTierDates.t133.push({d:fmtD(e.date),counted:true,cross:isCross}); pTierGross.t133+=c.ot1; }
@@ -1061,9 +1074,9 @@ export function TabSummary({
             if (c.payH3>0) { pTierHours.t200+=c.payH3; pTierDates.t200.push({d:fmtD(e.date),counted:true,cross:isCross}); pTierGross.t200+=c.ot3; }
           }
           if (paCounted) {
-            if(e.paRate==='PA1'){ppa1++; pPaDates.PA1.push({d:fmtD(e.date),counted:true,cross:isCross}); pPaGross.PA1+=c.pa;}
-            else if(e.paRate==='PA2'){ppa2++; pPaDates.PA2.push({d:fmtD(e.date),counted:true,cross:isCross}); pPaGross.PA2+=c.pa;}
-            else if(e.paRate==='PA3'){ppa3++; pPaDates.PA3.push({d:fmtD(e.date),counted:true,cross:isCross}); pPaGross.PA3+=c.pa;}
+            if(e.paRate==='PA1'){ppa1++; pPaDates.PA1.push({d:fmtD(e.date),counted:true,cross:false}); pPaGross.PA1+=c.pa;}
+            else if(e.paRate==='PA2'){ppa2++; pPaDates.PA2.push({d:fmtD(e.date),counted:true,cross:false}); pPaGross.PA2+=c.pa;}
+            else if(e.paRate==='PA3'){ppa3++; pPaDates.PA3.push({d:fmtD(e.date),counted:true,cross:false}); pPaGross.PA3+=c.pa;}
           }
         });
 
@@ -1141,11 +1154,14 @@ export function TabSummary({
           // say so, so the Submitted figure still tallies.
           const shownIds = new Set(list.map(e=>e.id));
           const inPb = new Set(pb.parts.map(x=>`${x.entry.id}:${x.kind}`));
-          const carriedIn = pb.parts.filter(x=>!shownIds.has(x.entry.id)&&!x.entry.toilExpiry).reduce((a,x)=>a+x.amount,0);
+          const carriedIn = pb.parts.filter(x=>x.kind==='ot'&&!shownIds.has(x.entry.id)&&!x.entry.toilExpiry).reduce((a,x)=>a+x.amount,0);
+          const paCarriedIn = pb.parts.filter(x=>x.kind==='pa'&&!shownIds.has(x.entry.id)).reduce((a,x)=>a+x.amount,0);
           const toilPaid = pb.parts.filter(x=>x.entry.toilExpiry).reduce((a,x)=>a+x.amount,0);
           const paidElsewhere = cEntries.reduce((a,e)=>{ if (e.date>todayStr) return a; const c=calcEntry(e);
-            return a + (c.h1+c.h2+c.h3>0&&c.ot>0&&isOtSubmitted(e)&&!inPb.has(`${e.id}:ot`)?c.ot:0) + (c.pa>0&&isPaSubmitted(e)&&!inPb.has(`${e.id}:pa`)?c.pa:0); },0);
-          const notes = [toilPaid>0.005&&`Submitted includes ${fmtGBP(toilPaid)} of expired TOIL, paid as overtime (see TOIL).`, carriedIn>0.005&&`Submitted includes ${fmtGBP(carriedIn)} claimed this payday for shifts from an earlier pay period.`, paidElsewhere>0.005&&`${fmtGBP(paidElsewhere)} of shifts here was submitted late, so it's paid in a later payday.`].filter(Boolean);
+            return a + (c.h1+c.h2+c.h3>0&&c.ot>0&&isOtSubmitted(e)&&!inPb.has(`${e.id}:ot`)?c.ot:0); },0);
+          const paElsewhere = cEntries.reduce((a,e)=>{ if (e.date>todayStr) return a; const c=calcEntry(e);
+            return a + (c.pa>0&&isPaSubmitted(e)&&!inPb.has(`${e.id}:pa`)?c.pa:0); },0);
+          const notes = [toilPaid>0.005&&`Submitted includes ${fmtGBP(toilPaid)} of expired TOIL, paid as overtime (see TOIL).`, carriedIn>0.005&&`Submitted includes ${fmtGBP(carriedIn)} of overtime claimed this payday for shifts from an earlier pay period.`, paCarriedIn>0.005&&`Submitted includes ${fmtGBP(paCarriedIn)} of PA for shifts listed under other pay periods. PA is paid the month after it goes in.`, paidElsewhere>0.005&&`${fmtGBP(paidElsewhere)} of overtime here was submitted late, so it's paid in a later payday.`, paElsewhere>0.005&&`${fmtGBP(paElsewhere)} of PA for shifts here is paid on another payday.`].filter(Boolean);
           const arrowBtn = (dir) => {
             const dis = dir<0 ? cIdx===0 : cIdx===11;
             return <button type="button" disabled={dis} aria-label={dir<0?'Previous pay period':'Next pay period'} onClick={()=>setCalPeriodIdx(i=>{ const cur=i===null?currPeriodIdx:i; return Math.min(11,Math.max(0,cur+dir)); })}
@@ -1167,11 +1183,23 @@ export function TabSummary({
             tile('Submitted', pb.combinedGross, pb.combinedNet, 'var(--tint-green)', 'var(--text-green-deep)', 'var(--text-navy)', null),
             ...(ex.n>0 ? [tile('Planned', ex.gross, ex.net, 'var(--exp-tint)', 'var(--exp-ink)', 'var(--exp-ink)', null)] : []),
           ];
-          const due = ts.n>0 && (
-            <button type="button" className="tap-row" onClick={goAwaits} style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'4px 10px',width:'100%',background:'var(--tint-red)',border:'none',borderRadius:'12px',padding:'10px 12px',fontFamily:'inherit',cursor:'pointer',color:'var(--text-red-deep)',fontSize:'13px',fontWeight:800,textAlign:'left'}}>
-              <span>{ts.n} claim{ts.n!==1?'s':''} to submit</span>
-              <span>{cPeriod.end>=todayStr ? `by ${sw?.byShort} for this payday ›` : `submit now, paid in ${submitWindow(todayStr)?.month||'a later month'} ›`}</span>
+          // Two deadlines: overtime by the end of the pay period, PA by the
+          // end of the calendar month (paid on the next month's payday).
+          const pastShifts = cEntries.filter(e=>e.date<=todayStr);
+          const otTodoN = pastShifts.filter(e=>{ const c=calcEntry(e); return c.h1+c.h2+c.h3>0&&c.ot>0&&!isOtSubmitted(e); }).length;
+          const paTodoN = pastShifts.filter(e=>{ const c=calcEntry(e); return c.pa>0&&!isPaSubmitted(e); }).length;
+          const paNowMonth = paPayMonthFor(todayStr), paBy = paWindowFor(paNowMonth).end;
+          const dueBar = (n, what, when, bg, col, onClick) => (
+            <button type="button" className="tap-row" onClick={onClick} style={{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:'4px 10px',width:'100%',background:bg,border:'none',borderRadius:'12px',padding:'10px 12px',fontFamily:'inherit',cursor:'pointer',color:col,fontSize:'13px',fontWeight:800,textAlign:'left'}}>
+              <span>{what} · {n} to submit</span>
+              <span>{when} ›</span>
             </button>
+          );
+          const due = (otTodoN>0||paTodoN>0) && (
+            <div style={{display:'flex',flexDirection:'column',gap:'6px'}}>
+              {otTodoN>0&&dueBar(otTodoN, 'Overtime', cPeriod.end>=todayStr ? `by ${sw?.byShort} for this payday` : `submit now, paid in ${submitWindow(todayStr)?.month||'a later month'}`, 'var(--tint-red)', 'var(--text-red-deep)', ()=>{ setCarmsFilter?.('ot'); goAwaits(); })}
+              {paTodoN>0&&dueBar(paTodoN, 'PA', `by ${fmtD(paBy).replace(/\s\d{4}$/,'')} for ${payLabel(paNowMonth)}`, 'var(--tint-amber)', 'var(--text-amber-deep)', ()=>{ setCarmsFilter?.('pa'); goAwaits(); })}
+            </div>
           );
           const header = (
             <div style={{...S.card,padding:isWide?'14px 16px':'12px'}}>

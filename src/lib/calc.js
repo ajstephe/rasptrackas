@@ -56,6 +56,33 @@ export const isPaSubmitted = e => e.paSubmitted !== false;
 export const effectiveOtDate = e => e.otSubmittedDate || e.date;
 export const effectivePaDate = e => e.paSubmittedDate || e.date;
 
+// PA is paid on its own schedule, not the overtime one: PA submitted (and
+// authorised) in a calendar month is paid on the next month's payday, e.g.
+// anything in by 31 January is paid on 20 February. The overtime pay
+// periods don't change. These return a date inside the overtime pay period
+// that carries that payday, so every place that sorts claims into pay
+// months by date puts PA in the right one without a second set of periods.
+const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+export const paPayMonthFor = d => {
+  const [y, m] = d.split('-').map(Number);
+  return `${MONTH_NAMES[m % 12]} ${m === 12 ? y + 1 : y}`;
+};
+export const paPayPeriodFor = d => {
+  const name = paPayMonthFor(d), fy = getFYStartYearFor(d);
+  for (const y of [fy, fy + 1, fy - 1]) { const p = generateFYPeriods(y).find(x => x.month === name); if (p) return p; }
+  return null;
+};
+export const paPayDateFor = d => paPayPeriodFor(d)?.start || d;
+export const paPayDate = e => paPayDateFor(effectivePaDate(e));
+// The last day PA can go in for a pay month's payday ("January 2027" →
+// 31 Dec 2026), and the first.
+export const paWindowFor = month => {
+  const [name, year] = month.split(' ');
+  const i = MONTH_NAMES.indexOf(name), y = Number(year) - (i === 0 ? 1 : 0), m = i === 0 ? 12 : i;
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return { start: `${y}-${String(m).padStart(2,'0')}-01`, end: `${y}-${String(m).padStart(2,'0')}-${String(last).padStart(2,'0')}` };
+};
+
 // Which pay period a given date falls into, by index into PAY_PERIODS.
 // Shared helper — several places used to inline this same lookup
 // independently, which is exactly the kind of duplication that drifts.
@@ -78,7 +105,7 @@ export const crossPeriodInfo = (e, settings) => {
   };
   const own = monthOf(e.date);
   const otP = hasOTHours && isOtSubmitted(e) ? monthOf(effectiveOtDate(e)) : null;
-  const paP = hasPA && isPaSubmitted(e) ? monthOf(effectivePaDate(e)) : null;
+  const paP = hasPA && isPaSubmitted(e) ? monthOf(paPayDate(e)) : null;
   const otMoved = !!otP && otP.month !== own?.month;
   const paMoved = !!paP && paP.month !== own?.month;
   if (!otMoved && !paMoved) return null;

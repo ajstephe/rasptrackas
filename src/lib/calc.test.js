@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   calcEntry, isOtSubmitted, isPaSubmitted,
-  effectiveOtDate, effectivePaDate, periodIdxForDate, crossPeriodInfo,
+  effectiveOtDate, effectivePaDate, periodIdxForDate, crossPeriodInfo, paPayPeriodFor, paPayDate, paWindowFor,
 } from './calc.js';
 import { PAY_PERIODS, RATE_CHANGE_DATE } from './payPeriods.js';
 import { getRates } from './payRates.js';
@@ -162,8 +162,9 @@ describe('crossPeriodInfo', () => {
     expect(info.pa).toBeUndefined();
   });
 
-  it('flags PA submitted into a different period than it was worked in', () => {
-    const e = baseEntry({ paRate:'PA1', date:'2026-08-15', paSubmittedDate: otherPeriodDate });
+  it('flags PA paid on a different payday from the shift overtime', () => {
+    // PA in by 31 Aug is paid in September; the shift's overtime is October pay.
+    const e = baseEntry({ paRate:'PA1', date:'2026-08-15', paSubmittedDate:'2026-08-15' });
     const info = crossPeriodInfo(e, SETTINGS);
     expect(info).not.toBeNull();
     expect(info.pa).toBe(true);
@@ -177,9 +178,31 @@ describe('crossPeriodInfo', () => {
   it('combines OT and PA into one label when both moved to the SAME other period', () => {
     const e = baseEntry({
       hours133:'2', paRate:'PA1', date:'2026-08-15',
-      otSubmittedDate: otherPeriodDate, paSubmittedDate: otherPeriodDate,
+      otSubmittedDate: otherPeriodDate, paSubmittedDate: '2026-10-05',   // both November pay
     });
     const info = crossPeriodInfo(e, SETTINGS);
     expect(info.both).toBe(true);
+  });
+});
+
+describe('PA payday (paid the month after it goes in)', () => {
+  it('pays PA in by the end of a month on the next month\'s payday', () => {
+    expect(paPayPeriodFor('2026-12-03').month).toBe('January 2027');
+    expect(paPayPeriodFor('2026-12-31').month).toBe('January 2027');
+    expect(paPayPeriodFor('2027-01-01').month).toBe('February 2027');
+    expect(paPayPeriodFor('2027-01-31').month).toBe('February 2027');
+  });
+  it('crosses the pay year end', () => {
+    expect(paPayPeriodFor('2027-03-15').month).toBe('April 2027');
+    expect(paPayPeriodFor('2026-03-20').month).toBe('April 2026');
+  });
+  it('paPayDate falls inside the overtime period that carries that payday', () => {
+    const e = baseEntry({ paRate:'PA1', date:'2026-12-20', paSubmittedDate:'2026-12-22' });
+    const d = paPayDate(e), p = PAY_PERIODS.find(x => x.month === 'January 2027');
+    expect(d >= p.start && d <= p.end).toBe(true);
+  });
+  it('gives each payday its PA window: the calendar month before', () => {
+    expect(paWindowFor('January 2027')).toEqual({ start:'2026-12-01', end:'2026-12-31' });
+    expect(paWindowFor('March 2027')).toEqual({ start:'2027-02-01', end:'2027-02-28' });
   });
 });

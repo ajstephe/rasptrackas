@@ -6,7 +6,7 @@ import { SegSlider } from './SegSlider.jsx';
 import { useMountTransition } from '../lib/useMountTransition.js';
 import { countSelectedClaims } from '../lib/carms.js';
 import { localDateStr } from '../lib/payPeriods.js';
-import { submitWindow, daysUntil } from '../lib/deadline.js';
+import { submitWindow, paSubmitWindow, daysUntil } from '../lib/deadline.js';
 
 // ─── CARMS & PSOP Awaiting Submission tab — "Table View" ───────────────────────────────
 // Desktop gets a real sortable table (click Date/Amount to reorder, a
@@ -168,8 +168,12 @@ export function TabCarms({ MONO, BRASS, isWide, carmsOutstanding, carmsFilter, s
   // Each group's own deadline: submit by the last day of its shift window to
   // be paid that month. Once it has passed, what's left is paid in whichever
   // month it's submitted in, so say which that is today.
-  const deadlineNote = (g, block=false) => { const t=localDateStr(); const own=submitWindow(g.period.end); if(!own) return null; const late=g.period.end<t, now=submitWindow(t);
-    const txt = late ? `Deadline was ${own.byShort} · submitted now, paid in ${now?now.month:'a later month'}` : `Submit by ${own.byLong} for ${own.month} · after that, ${own.next}`;
+  const deadlineNote = (g, block=false) => { const t=localDateStr();
+    // PA on its own: whatever goes in this month is paid next month.
+    if (carmsFilter==='pa') { const w=paSubmitWindow(t); return w && <span style={{display:block?'block':'inline',marginLeft:block?0:'10px',marginTop:block?'3px':0,fontSize:'11px',fontWeight:700,color:'var(--text-amber-deep)'}}>PA: submit by {w.byLong} for {w.month} · after that, {w.next}</span>; }
+    const own=submitWindow(g.period.end); if(!own) return null; const late=g.period.end<t, now=submitWindow(t);
+    const pw = carmsFilter==='all' && g.items.some(it=>it.paOutstanding) ? paSubmitWindow(t) : null;
+    const txt = (late ? `Deadline was ${own.byShort} · submitted now, paid in ${now?now.month:'a later month'}` : `${pw?'Overtime by':'Submit by'} ${own.byLong} for ${own.month} · after that, ${own.next}`) + (pw ? ` · PA by ${pw.byShort} for ${pw.month}` : '');
     return <span style={{display:block?'block':'inline',marginLeft:block?0:'10px',marginTop:block?'3px':0,fontSize:'11px',fontWeight:700,color:late?'var(--text-amber-deep)':'var(--text-red-deep)'}}>{late?'⚠ ':''}{txt}</span>; };
   const goToEntry = (entry) => { startEdit(entry); setFocusCarmsToggle(true); };
 
@@ -366,7 +370,13 @@ export function TabCarms({ MONO, BRASS, isWide, carmsOutstanding, carmsFilter, s
         </div>
         <div style={{fontSize:'11px',color:'#fcd34d',fontWeight:600,lineHeight:1.5,marginTop:isWide?0:'10px',maxWidth:isWide?'330px':'none'}}>
           {anyOutstanding
-            ? (()=>{ const t=localDateStr(), w=submitWindow(t), left=w?daysUntil(t,w.by):0; return w ? <>Submit by <b style={{color:'#fff'}}>{w.byLong}</b>{left>0?` (${left} day${left!==1?'s':''} left)`:' (today)'} to be paid in <b style={{color:'#fff'}}>{w.month}</b> on {w.paidOn}. Anything submitted after that is paid in {w.next}.<br/>Not counted in your gross pay until you mark it submitted.</> : <>Not counted in your gross pay until you mark it submitted.</>; })()
+            ? (()=>{ const t=localDateStr(), w=submitWindow(t), pw=paSubmitWindow(t), left=x=>{ const n=daysUntil(t,x); return n>0?` (${n} day${n!==1?'s':''} left)`:' (today)'; };
+                const hasOt = carmsOutstanding.totalOtAmount>0.005, hasPa = carmsOutstanding.totalPaAmount>0.005;
+                return <>
+                  {hasOt&&w&&<div>Overtime: submit by <b style={{color:'#fff'}}>{w.byLong}</b>{left(w.by)} to be paid in <b style={{color:'#fff'}}>{w.month}</b> on {w.paidOn}.</div>}
+                  {hasPa&&pw&&<div style={{marginTop:hasOt?'4px':0}}>PA: submit by <b style={{color:'#fff'}}>{pw.byLong}</b>{left(pw.by)} to be paid in <b style={{color:'#fff'}}>{pw.month}</b> on {pw.paidOn}.</div>}
+                  <div style={{marginTop:'4px'}}>Not counted in your gross pay until you mark it submitted.</div>
+                </>; })()
             : <>Everything logged has been submitted. Shifts dated in the future join once their date arrives.</>}
         </div>
       </div>

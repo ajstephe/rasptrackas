@@ -1,4 +1,4 @@
-import { calcEntry, isOtSubmitted, isPaSubmitted, effectiveOtDate, effectivePaDate } from './calc.js';
+import { calcEntry, isOtSubmitted, isPaSubmitted, effectiveOtDate, paPayDate, paPayDateFor } from './calc.js';
 import { pensionTierRate, payeTaxToDate, payeNI, payeBandName, taxToDateFor, taxCodeOn, LONDON_WEIGHTING, LONDON_ALLOWANCE, LONDON_ALLOWANCE_PARTS } from './tax.js';
 import { RATE_CHANGE_DATE } from './payPeriods.js';
 import { svcDataOn } from './payRates.js';
@@ -45,12 +45,13 @@ export const monthlyPay = (svcData, payDate) => {
 };
 
 // The money parts of one entry that have been claimed: overtime and PA are
-// claimed separately, so each lands in the pay month of its own claim date.
+// claimed separately, so each lands in the pay month of its own claim date
+// (PA on its own schedule: the month after it goes in, see paPayDate).
 export const claimedParts = (e, settings) => {
   const c = calcEntry(e, settings);
   const parts = [];
   if (c.h1+c.h2+c.h3 > 0 && isOtSubmitted(e) && c.ot > 0) parts.push({ kind:'ot', date:effectiveOtDate(e), amount:c.ot, entry:e });
-  if (c.pa > 0 && isPaSubmitted(e)) parts.push({ kind:'pa', date:effectivePaDate(e), amount:c.pa, entry:e });
+  if (c.pa > 0 && isPaSubmitted(e)) parts.push({ kind:'pa', date:paPayDate(e), amount:c.pa, entry:e });
   return parts;
 };
 
@@ -297,7 +298,7 @@ export const entryNet = ({ e, settings, today, lookup, exclude=null }) => {
   const pending = e.date > today ? e.date : today;
   const adds = [];
   if (c.h1+c.h2+c.h3 > 0 && c.ot > 0) adds.push({ kind:'ot', amount:c.ot, date: isOtSubmitted(e) ? effectiveOtDate(e) : pending });
-  if (c.pa > 0) adds.push({ kind:'pa', amount:c.pa, date: isPaSubmitted(e) ? effectivePaDate(e) : pending });
+  if (c.pa > 0) adds.push({ kind:'pa', amount:c.pa, date: isPaSubmitted(e) ? paPayDate(e) : paPayDateFor(pending) });
   // The saved copy's claimed parts, if they're counted in a month already
   // (matched by id, so a new shift being previewed removes nothing).
   const saved = exclude || e;

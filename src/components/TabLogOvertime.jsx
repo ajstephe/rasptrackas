@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fmt, fmtHrs, fmtGBP } from '../lib/format.js';
-import { submitWindow, shortDay } from '../lib/deadline.js';
+import { submitWindow, paSubmitWindow, shortDay } from '../lib/deadline.js';
 import { toMinutesOfDay, shiftDurationMinutes, generateShiftTimesLine } from '../lib/shiftTimes.js';
 import { getRates, PA_LABELS, PA_RATES, RATE_TIER_MULT, RATE_TIER_LABEL } from '../lib/payRates.js';
 import { useCountUp } from '../lib/useCountUp.js';
@@ -311,7 +311,7 @@ export function TabLogOvertime({
         <div style={{fontSize:'13px',fontWeight:800,color:'var(--ink)'}}>{slip.what}</div>
         {done ? (
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'8px',flexWrap:'wrap'}}>
-            <span style={{fontSize:'11.5px',fontWeight:800,color:'var(--text-green-deep)'}}>✓ Submitted {form[dateField]?shortDate(form[dateField]):''}</span>
+            <span style={{fontSize:'11.5px',fontWeight:800,color:'var(--text-green-deep)'}}>✓ Submitted {form[dateField]?shortDate(form[dateField]):''}{form[dateField]&&(which==='ot'?submitWindow(form[dateField]):paSubmitWindow(form[dateField]))?` · ${(which==='ot'?submitWindow(form[dateField]):paSubmitWindow(form[dateField])).month}`:''}</span>
             <span style={{display:'inline-flex',gap:'6px',alignItems:'center',flexWrap:'wrap'}}>
               <button type="button" onClick={()=>setAskFor(which)} style={chipBtn}><Ico n="cal" s={12} c="var(--quiet)"/>Change date</button>
               <button type="button" onClick={()=>{ setForm(f=>({...f,[flag]:false})); setAskFor(null); }} aria-label={`Undo: mark this ${which==='ot'?'overtime':'PA'} as not submitted`} style={{...chipBtn,background:'var(--tint-red)',borderColor:'color-mix(in srgb, #dc2626 40%, transparent)',color:'var(--text-red-deep)'}}><Ico n="undo" s={12} c="var(--text-red-deep)" w={2.5}/>Undo</button>
@@ -440,7 +440,7 @@ export function TabLogOvertime({
               {otSlip && !isPlannedShift ? claimSlip('ot', otSlip, 'CARMS')
                 : idleSlip('CARMS', otSlip ? otSlip.amt : '—', otSlip ? otSlip.what : 'Overtime', isPlannedShift && otSlip ? `Planned · submit ${planRange(form.date)} for ${submitWindow(form.date)?.month||'its pay month'}` : 'Add hours above')}
               {paSlip && !isPlannedShift ? claimSlip('pa', paSlip, 'PSOP')
-                : idleSlip('PSOP', paSlip ? paSlip.amt : '—', paSlip ? paSlip.what : 'Protection Allowance', isPlannedShift && paSlip ? `Planned · submit ${planRange(form.date)} for ${submitWindow(form.date)?.month||'its pay month'}` : 'No PA chosen')}
+                : idleSlip('PSOP', paSlip ? paSlip.amt : '—', paSlip ? paSlip.what : 'Protection Allowance', isPlannedShift && paSlip ? `Planned · submit by ${paSubmitWindow(form.date)?.byShort||'the month end'} for ${paSubmitWindow(form.date)?.month||'its pay month'}` : 'No PA chosen')}
             </div>
           </>
         ),{ref:carmsToggleRef,className:focusCarmsToggle?'carms-pulse':undefined,style:{border:focusCarmsToggle?'2px solid #2563eb':'1px solid var(--border-2)'}})}
