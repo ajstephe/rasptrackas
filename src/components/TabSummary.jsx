@@ -55,6 +55,11 @@ export function TabSummary({
   // touch; only once it's decided 'x' do we call preventDefault to stop
   // the page's own vertical scroll for the remainder of the gesture.
   const calCardRef = useRef(null);
+  // A computer-sized screen that's still narrow (a small laptop, a tablet
+  // or foldable on its side): side by side, the calendar's days get too
+  // small, so it takes the full width with the shifts below it.
+  const [tight, setTight] = useState(()=>typeof window!=='undefined' && window.innerWidth<1200);
+  useEffect(()=>{ const f=()=>setTight(window.innerWidth<1200); window.addEventListener('resize',f); return ()=>window.removeEventListener('resize',f); },[]);
   const calSwipeStartYRef = useRef(null);
   const calSwipeAxisRef = useRef(null);
 
@@ -1333,7 +1338,9 @@ export function TabSummary({
           return (
             <div style={{display:'flex',flexDirection:'column',gap:'12px'}}>
               {header}
-              {isWide
+              {isWide && tight
+                ? <>{cal}<div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:'12px',alignItems:'start'}}>{shifts}{breakdown}</div></>
+                : isWide
                 ? <div style={{display:'grid',gridTemplateColumns:'minmax(0,1.25fr) minmax(0,1fr)',gap:'12px',alignItems:'start'}}>
                     <div style={{display:'flex',flexDirection:'column',gap:'12px',minWidth:0}}>{cal}{breakdown}</div>
                     {shifts}
