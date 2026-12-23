@@ -1171,6 +1171,15 @@ export default function App() {
     return () => clearTimeout(t);
   },[]); // eslint-disable-line react-hooks/exhaustive-deps
   const closeFestiveNotice = tryIt => { markSeasonNoticeSeen(seasonKey('festive')); setFestiveNotice(false); if (tryIt) setTheme('festive'); };
+  // The same for Lucha Libre in January: a pop-up the first time the app is
+  // opened in its season, pointing to Specials. Never switches theme itself.
+  const [luchaNotice, setLuchaNotice] = useState(false);
+  useEffect(()=>{
+    if (!themeInSeason('lucha') || themeMode==='lucha' || seasonNoticeSeen(seasonKey('lucha'))) return;
+    const t = setTimeout(()=>setLuchaNotice(true), 1200);
+    return () => clearTimeout(t);
+  },[]); // eslint-disable-line react-hooks/exhaustive-deps
+  const closeLuchaNotice = tryIt => { markSeasonNoticeSeen(seasonKey('lucha')); setLuchaNotice(false); if (tryIt) setTheme('lucha'); };
   // Mind the Gap: one interchange station per tab. The tab's lead card
   // (first sizeable card in the content area) is tagged data-station so
   // CSS can draw a black line across its top meeting its side stripe, with
@@ -5567,6 +5576,29 @@ export default function App() {
               <button onClick={()=>closeFestiveNotice(false)} style={{flex:1,padding:'12px',background:'rgba(255,255,255,0.08)',border:'none',borderRadius:'11px',color:'#fbf7ee',fontWeight:700,fontSize:'13px',fontFamily:'inherit',cursor:'pointer'}}>Not now</button>
             </div>
             <div style={{fontSize:'11px',color:'#93a99a',marginTop:'12px'}}>You can switch any time from the theme menu</div>
+          </div>
+        </div>
+      )}
+
+      {luchaNotice&&(
+        <div onClick={()=>closeLuchaNotice(false)} className="ov-in" style={{position:'fixed',inset:0,background:'rgba(15,23,42,0.45)',backdropFilter:'blur(6px)',WebkitBackdropFilter:'blur(6px)',display:'flex',alignItems:'center',justifyContent:'center',padding:'16px',zIndex:400}}>
+          <div role="dialog" aria-modal="true" aria-label="New Lucha Libre theme in Specials" onClick={e=>e.stopPropagation()} className="alert-pop" style={{background:'#fff8e8',color:'#1d1a16',borderRadius:'18px',border:'2.5px solid #1d1a16',boxShadow:'6px 6px 0 #1d1a16',width:'100%',maxWidth:'380px',padding:'30px 22px 20px',boxSizing:'border-box',position:'relative',textAlign:'center',overflow:'hidden',fontFamily:"'Barlow Semi Condensed',system-ui,sans-serif"}}>
+            <div aria-hidden="true" style={{position:'absolute',left:0,right:0,top:0,height:'14px',background:'repeating-linear-gradient(90deg,#e4007c 0 22px,transparent 22px 27px,#ff7f11 27px 49px,transparent 49px 54px,#00a676 54px 76px,transparent 76px 81px,#1e88e5 81px 103px,transparent 103px 108px,#ffc93c 108px 130px,transparent 130px 135px)'}}/>
+            <svg aria-hidden="true" width="56" height="56" viewBox="-8 -8 16 16" style={{display:'block',margin:'0 auto 8px'}}>
+              <circle cx="0" cy="0" r="7" fill="#c8102e" stroke="#1d1a16" strokeWidth="0.6"/>
+              <path d="M-6,-3.2 C-2.5,-7.5 2.5,-7.5 6,-3.2 C2.5,-4.8 -2.5,-4.8 -6,-3.2 Z" fill="#00805a"/>
+              <path d="M-5.2,-0.6 C-4.2,-3 -1.2,-3 -0.6,-0.6 C-1.2,1.6 -4.2,1.6 -5.2,-0.6 Z M5.2,-0.6 C4.2,-3 1.2,-3 0.6,-0.6 C1.2,1.6 4.2,1.6 5.2,-0.6 Z" fill="#ffc93c"/>
+              <ellipse cx="-2.9" cy="-0.6" rx="1.2" ry="0.85" fill="#fff"/><ellipse cx="2.9" cy="-0.6" rx="1.2" ry="0.85" fill="#fff"/>
+              <ellipse cx="0" cy="3.6" rx="1.6" ry="0.9" fill="#c98a5a"/>
+            </svg>
+            <div style={{fontFamily:"'Bungee',Impact,sans-serif",fontSize:'19px',color:'#c8102e',textShadow:'2px 2px 0 #ffc93c',marginBottom:'6px'}}>¡Lucha Libre!</div>
+            <div style={{fontSize:'15px',fontWeight:800,marginBottom:'6px'}}>A new theme is in Specials</div>
+            <div style={{fontSize:'13.5px',color:'#4a3f33',lineHeight:1.5,marginBottom:'18px'}}>A lucha poster look with a masked luchador flipping round the ring, available until 31 January. Your current theme stays as it is unless you switch.</div>
+            <div style={{display:'flex',gap:'8px'}}>
+              <button onClick={()=>closeLuchaNotice(true)} style={{flex:1,padding:'12px',background:'#c8102e',border:'2px solid #1d1a16',borderRadius:'11px',color:'#fff',fontWeight:800,fontSize:'14px',fontFamily:'inherit',cursor:'pointer'}}>Try it</button>
+              <button onClick={()=>closeLuchaNotice(false)} style={{flex:1,padding:'12px',background:'#f2e4c4',border:'2px solid #1d1a16',borderRadius:'11px',color:'#1d1a16',fontWeight:800,fontSize:'14px',fontFamily:'inherit',cursor:'pointer'}}>Not now</button>
+            </div>
+            <div style={{fontSize:'12px',color:'#7a6a55',marginTop:'12px'}}>Find it any time under Specials in the theme menu</div>
           </div>
         </div>
       )}
