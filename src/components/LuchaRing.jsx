@@ -2,8 +2,8 @@
 // luchador in a little ring across the Gross pay banner. He's jointed at
 // the hips, knees, shoulders and elbows, so he squats to load each jump,
 // tucks into his flips, soaks up the landings and pumps his arms as he
-// runs. One 16s loop: runs in, front flip ("¡OLÉ!"), backflip, into the
-// ropes, double moonsault, flexes ("¡ARRIBA!"), tope over the top rope.
+// runs. One 16s loop: runs in, front flip ("¡VAMOS!"), backflip, into the
+// ropes, double moonsault, flexes ("¡HOLA!"), tope over the top rope.
 // Held still, flexing, for anyone who prefers reduced motion. The timings
 // are generated from a list of poses (keyframes in index.html).
 const SKIN = '#c98a5a', SKIN_FAR = '#a86e42';
@@ -78,16 +78,16 @@ export function LuchaRing({ wide }) {
 
       {/* what he shouts */}
       <g className="lu-say lu-say-1">
-        <rect x="168" y="4" width="62" height="17" rx="8.5" fill="#ffffff" stroke={INK} strokeWidth="1.2"/>
+        <rect x="168" y="4" width="50" height="17" rx="8.5" fill="#ffffff" stroke={INK} strokeWidth="1.2"/>
         <path d="M176 20.4 L170 28 L184 20.4 Z" fill="#ffffff" stroke={INK} strokeWidth="1.2" strokeLinejoin="round"/>
         <rect x="175" y="19.2" width="10" height="2" fill="#ffffff"/>
-        <text x="199" y="16.5" textAnchor="middle" fontFamily="Bungee, Impact, sans-serif" fontSize="9.5" fill={RED}>¡ARRIBA!</text>
+        <text x="193" y="16.5" textAnchor="middle" fontFamily="Bungee, Impact, sans-serif" fontSize="9.5" fill={RED}>¡HOLA!</text>
       </g>
       <g className="lu-say lu-say-2">
-        <rect x="206" y="10" width="46" height="17" rx="8.5" fill="#ffffff" stroke={INK} strokeWidth="1.2"/>
+        <rect x="205" y="10" width="62" height="17" rx="8.5" fill="#ffffff" stroke={INK} strokeWidth="1.2"/>
         <path d="M212 26.4 L205 34 L219 26.4 Z" fill="#ffffff" stroke={INK} strokeWidth="1.2" strokeLinejoin="round"/>
         <rect x="211" y="25.2" width="10" height="2" fill="#ffffff"/>
-        <text x="229" y="22.5" textAnchor="middle" fontFamily="Bungee, Impact, sans-serif" fontSize="9.5" fill={RED}>¡OLÉ!</text>
+        <text x="236" y="22.5" textAnchor="middle" fontFamily="Bungee, Impact, sans-serif" fontSize="9.5" fill={RED}>¡VAMOS!</text>
       </g>
     </svg>
   );
