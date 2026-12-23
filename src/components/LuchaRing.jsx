@@ -1,69 +1,93 @@
 // Lucha Libre theme only (hidden by CSS in every other theme): a masked
-// luchador in a little ring across the Gross pay banner. One 16s loop:
-// he runs in, springboards into a front flip, backflips on the spot, bounces
-// off the far ropes into a double moonsault, flexes for the crowd
-// ("¡ARRIBA!") and finishes with a tope out over the top rope. Held still,
-// mid-pose, for anyone who prefers reduced motion.
+// luchador in a little ring across the Gross pay banner. He's jointed at
+// the hips, knees, shoulders and elbows, so he squats to load each jump,
+// tucks into his flips, soaks up the landings and pumps his arms as he
+// runs. One 16s loop: runs in, front flip ("¡OLÉ!"), backflip, into the
+// ropes, double moonsault, flexes ("¡ARRIBA!"), tope over the top rope.
+// Held still, flexing, for anyone who prefers reduced motion. The timings
+// are generated from a list of poses (keyframes in index.html).
+const SKIN = '#c98a5a', SKIN_FAR = '#a86e42';
+const TIGHTS = '#e4007c', TIGHTS_FAR = '#a8005c';
+const GOLD = '#ffc93c', RED = '#c8102e', GREEN = '#00805a', INK = '#1d1a16';
+
+const Leg = ({ side, tights }) => (
+  <g transform={`translate(${side==='l'?1:-1},0)`}><g className={`lu-hip-${side}`}>
+    <rect x="-2.3" y="-0.5" width="4.6" height="9" rx="2.2" fill={tights}/>
+    <g transform="translate(0,8)"><g className={`lu-knee-${side}`}>
+      <rect x="-2" y="-0.5" width="4" height="7.5" rx="1.9" fill={tights}/>
+      <g transform="translate(0,7)"><g className={`lu-ank-${side}`}>
+        <path d="M-2.4,-2 L2.4,-2 L4.4,1.4 Q4.4,2.8 3,2.8 L-2.4,2.8 Z" fill="#ffffff" stroke={INK} strokeWidth="0.5"/>
+        <rect x="-2.4" y="-0.6" width="4.8" height="1" fill={RED}/>
+      </g></g>
+    </g></g>
+  </g></g>
+);
+const Arm = ({ side, skin }) => (
+  <g transform={`translate(${side==='l'?0.6:-0.6},-11)`}><g className={`lu-sh-${side}`}>
+    <rect x="-1.75" y="-0.6" width="3.5" height="7.3" rx="1.75" fill={skin}/>
+    <g transform="translate(0,6.5)"><g className={`lu-el-${side}`}>
+      <rect x="-1.55" y="-0.5" width="3.1" height="6.3" rx="1.55" fill={skin}/>
+      <rect x="-1.9" y="3.4" width="3.8" height="1.6" rx="0.6" fill="#ffffff"/>
+      <circle cx="0" cy="6.4" r="1.95" fill={skin}/>
+    </g></g>
+  </g></g>
+);
+
 export function LuchaRing({ wide }) {
   const cls = wide ? ' wide' : '';
-  const SKIN = '#c98a5a', PINK = '#ff2d87', GOLD = '#ffd400', CYAN = '#00c2ff';
   return (
     <svg className={'lucha-ring'+cls} viewBox="0 0 300 92" aria-hidden="true" focusable="false">
-      {/* the ring: corner posts with padded turnbuckles, three ropes that give when he hits them */}
-      <g className="lu-posts">
-        <rect x="3" y="38" width="5" height="52" rx="1.5" fill="#1b1030"/>
-        <rect x="292" y="38" width="5" height="52" rx="1.5" fill="#1b1030"/>
-        {[[50,PINK],[62,'#ffffff'],[74,CYAN]].map(([y,c])=>(
-          <g key={y}><rect x="1" y={y-3} width="9" height="6" rx="2" fill={c}/><rect x="290" y={y-3} width="9" height="6" rx="2" fill={c}/></g>
+      {/* the ring: corner posts, marigold turnbuckle pads, three ropes that give when he hits them */}
+      <g>
+        <rect x="3" y="38" width="5" height="52" rx="1.5" fill={INK}/>
+        <rect x="292" y="38" width="5" height="52" rx="1.5" fill={INK}/>
+        {[50,62,74].map(y=>(
+          <g key={y}><rect x="1" y={y-3} width="9" height="6" rx="2" fill={GOLD} stroke={INK} strokeWidth="0.8"/><rect x="290" y={y-3} width="9" height="6" rx="2" fill={GOLD} stroke={INK} strokeWidth="0.8"/></g>
         ))}
       </g>
       <g className="lu-ropes">
-        <path d="M8 50 Q150 52 292 50" stroke={PINK} strokeWidth="2" fill="none"/>
-        <path d="M8 62 Q150 64 292 62" stroke="#ffffff" strokeWidth="2" fill="none"/>
-        <path d="M8 74 Q150 76 292 74" stroke={CYAN} strokeWidth="2" fill="none"/>
+        <path d="M8 50 Q150 52 292 50" stroke="#ffffff" strokeWidth="2.2" fill="none"/>
+        <path d="M8 62 Q150 64 292 62" stroke={GOLD} strokeWidth="2.2" fill="none"/>
+        <path d="M8 74 Q150 76 292 74" stroke={GREEN} strokeWidth="2.2" fill="none"/>
       </g>
       <rect x="0" y="88" width="300" height="4" rx="2" fill="rgba(0,0,0,0.25)"/>
 
-      {/* the luchador: position (x), height (y), spin (r); drawn with his middle at 0,0 and feet at y=20, then scaled up by 1.3 */}
-      <g className="lu-x"><g className="lu-y"><g className="lu-r"><g transform="scale(1.3)">
-        <path className="lu-cape" d="M-6,-10 C-15,-5 -19,5 -18,16 L-10,14 C-11,6 -9,-3 -4,-8 Z" fill={CYAN} stroke={GOLD} strokeWidth="1"/>
-        <rect x="-5.5" y="3" width="4.5" height="12" rx="1.5" fill={PINK}/>
-        <rect x="1" y="3" width="4.5" height="12" rx="1.5" fill={PINK}/>
-        <rect x="-6" y="13" width="5.5" height="7" rx="1.5" fill="#ffffff"/>
-        <rect x="0.5" y="13" width="5.5" height="7" rx="1.5" fill="#ffffff"/>
-        <rect x="-6" y="15" width="5.5" height="1.3" fill={PINK}/><rect x="0.5" y="15" width="5.5" height="1.3" fill={PINK}/>
-        <path d="M-7.5,-11 L7.5,-11 L5.5,0.5 L-5.5,0.5 Z" fill={SKIN}/>
-        <rect x="-6.5" y="0" width="13" height="5" rx="1.5" fill={GOLD}/>
-        <g className="lu-arms-down">
-          <rect x="-10.5" y="-11" width="3.6" height="11" rx="1.8" fill={SKIN}/>
-          <rect x="6.9" y="-11" width="3.6" height="11" rx="1.8" fill={SKIN}/>
-          <rect x="-10.8" y="-2" width="4.2" height="3" rx="1.2" fill="#ffffff"/><rect x="6.6" y="-2" width="4.2" height="3" rx="1.2" fill="#ffffff"/>
+      {/* the luchador: position (x), pelvis height (y), spin (r); drawn round his pelvis, scaled up 1.3 */}
+      <g className="lu-x"><g className="lu-y"><g className="lu-r"><g transform="scale(1.3)"><g className="lu-drop">
+        <Leg side="r" tights={TIGHTS_FAR}/>
+        <Leg side="l" tights={TIGHTS}/>
+        <g className="lu-torso">
+          <g transform="translate(-3.5,-11)"><g className="lu-cape">
+            <path d="M0,0 C-1.5,4 -2.5,9 -1.5,15 L4.5,14 C3,9 2.5,4 3,0 Z" fill={GREEN} stroke={GOLD} strokeWidth="0.9"/>
+          </g></g>
+          <Arm side="r" skin={SKIN_FAR}/>
+          <path d="M-4.3,1 L4.3,1 L5.6,-11.5 L-5.2,-11.5 Z" fill={SKIN}/>
+          <path d="M2.8,-8.5 Q4.6,-7.4 3.2,-6" stroke={SKIN_FAR} strokeWidth="0.6" fill="none"/>
+          <rect x="-4.8" y="-3" width="9.6" height="5" rx="1.4" fill={GOLD}/>
+          <rect x="-4.8" y="-3" width="9.6" height="1.2" fill={RED}/>
+          <rect x="-1.2" y="-13.6" width="3.2" height="3" fill={SKIN}/>
+          {/* the mask: red, with marigold flames round the eyes and a green crest */}
+          <circle cx="1" cy="-17.6" r="5" fill={RED}/>
+          <path d="M-3.6,-20.6 C-1,-23.8 3,-23.8 5.4,-20.6 C3,-21.8 -1,-21.8 -3.6,-20.6 Z" fill={GREEN}/>
+          <path d="M1.4,-18.6 C2.2,-20.4 4.6,-20.4 5.6,-18.6 C4.6,-16.8 2.4,-16.8 1.4,-18.6 Z" fill={GOLD}/>
+          <ellipse cx="3.6" cy="-18.6" rx="1.15" ry="0.85" fill="#ffffff"/>
+          <ellipse cx="4.2" cy="-15.2" rx="1.2" ry="0.7" fill={SKIN}/>
+          <Arm side="l" skin={SKIN}/>
         </g>
-        <g className="lu-arms-up">
-          <path d="M-7,-10 L-13,-12 L-13,-20" stroke={SKIN} strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-          <path d="M7,-10 L13,-12 L13,-20" stroke={SKIN} strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
-          <circle cx="-13" cy="-21" r="2.3" fill="#ffffff"/><circle cx="13" cy="-21" r="2.3" fill="#ffffff"/>
-        </g>
-        {/* the mask: pink with a gold flame round each eye and a crest over the top */}
-        <circle cx="0" cy="-16.5" r="5.8" fill={PINK}/>
-        <path d="M0,-22.3 C1.8,-20 1.8,-17.5 0,-15.6 C-1.8,-17.5 -1.8,-20 0,-22.3 Z" fill={GOLD}/>
-        <path d="M-5.4,-17.8 C-4.2,-19.8 -1.6,-19.6 -0.9,-17.4 C-1.8,-15.6 -4.4,-15.6 -5.4,-17.8 Z" fill={GOLD}/>
-        <path d="M5.4,-17.8 C4.2,-19.8 1.6,-19.6 0.9,-17.4 C1.8,-15.6 4.4,-15.6 5.4,-17.8 Z" fill={GOLD}/>
-        <ellipse cx="-3" cy="-17.5" rx="1.3" ry="0.95" fill="#ffffff"/>
-        <ellipse cx="3" cy="-17.5" rx="1.3" ry="0.95" fill="#ffffff"/>
-        <ellipse cx="0" cy="-13.4" rx="1.7" ry="0.95" fill={SKIN}/>
-      </g></g></g></g>
+      </g></g></g></g></g>
 
       {/* what he shouts */}
       <g className="lu-say lu-say-1">
-        <rect x="168" y="6" width="62" height="17" rx="8.5" fill="#ffffff"/>
-        <path d="M176 22 L171 29 L183 22 Z" fill="#ffffff"/>
-        <text x="199" y="18.5" textAnchor="middle" fontFamily="Bungee, Impact, sans-serif" fontSize="9.5" fill={PINK}>¡ARRIBA!</text>
+        <rect x="168" y="4" width="62" height="17" rx="8.5" fill="#ffffff" stroke={INK} strokeWidth="1.2"/>
+        <path d="M176 20.4 L170 28 L184 20.4 Z" fill="#ffffff" stroke={INK} strokeWidth="1.2" strokeLinejoin="round"/>
+        <rect x="175" y="19.2" width="10" height="2" fill="#ffffff"/>
+        <text x="199" y="16.5" textAnchor="middle" fontFamily="Bungee, Impact, sans-serif" fontSize="9.5" fill={RED}>¡ARRIBA!</text>
       </g>
       <g className="lu-say lu-say-2">
-        <rect x="206" y="12" width="46" height="17" rx="8.5" fill="#ffffff"/>
-        <path d="M212 28 L205 35 L219 28 Z" fill="#ffffff"/>
-        <text x="229" y="24.5" textAnchor="middle" fontFamily="Bungee, Impact, sans-serif" fontSize="9.5" fill={PINK}>¡OLÉ!</text>
+        <rect x="206" y="10" width="46" height="17" rx="8.5" fill="#ffffff" stroke={INK} strokeWidth="1.2"/>
+        <path d="M212 26.4 L205 34 L219 26.4 Z" fill="#ffffff" stroke={INK} strokeWidth="1.2" strokeLinejoin="round"/>
+        <rect x="211" y="25.2" width="10" height="2" fill="#ffffff"/>
+        <text x="229" y="22.5" textAnchor="middle" fontFamily="Bungee, Impact, sans-serif" fontSize="9.5" fill={RED}>¡OLÉ!</text>
       </g>
     </svg>
   );
