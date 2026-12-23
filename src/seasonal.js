@@ -3,11 +3,13 @@
 // 1-12; a window whose end is before its start wraps over New Year.
 export const SEASONAL_THEMES = {
   festive: [11, 30, 12, 31], // Festive: 30 Nov – 31 Dec, gone on New Year's Day
+  lucha: [1, 1, 1, 31],     // Lucha Libre: January only
 };
 
 // How a seasonal theme is presented in the pickers' "Special" section.
 export const SEASON_META = {
   festive: { occasion: 'Christmas', colors: ['#0e2419', '#c8102e'] },
+  lucha: { occasion: 'January', colors: ['#f2e4c4', '#c8102e'] },
 };
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sept','Oct','Nov','Dec'];
 // "until 31 Dec": the last day a seasonal theme is offered.
