@@ -1,4 +1,5 @@
 import { FestiveVent } from './FestiveVent.jsx';
+import { LuchaRing } from './LuchaRing.jsx';
 import { Fragment, useState, useEffect, useRef, useCallback } from 'react';
 import { fmtGBP, fmtHrs, payLabel, shiftSpan } from '../lib/format.js';
 import { PayslipModal } from './ExpectedPayslips.jsx';
@@ -125,6 +126,7 @@ export function TabDashboard({
     <div style={{background:'var(--navy)',padding:compact?'12px 16px':'12px 26px',position:'relative',overflow:'hidden',display:compact?'block':'flex',justifyContent:'space-between',alignItems:'flex-end',gap:'16px',flexWrap:'wrap'}}>
       <div style={{position:'absolute',right:'-14px',top:'-14px',width:'72px',height:'72px',background:'rgba(255,255,255,0.04)',borderRadius:'50%'}}/>
       <FestiveVent wide={!compact}/>
+      <LuchaRing wide={!compact}/>
       <div style={{flex:1,minWidth:0,position:'relative'}}>
         {/* The tax-year progress sits on the heading's line, at the right. */}
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:'10px',marginBottom:compact?'6px':'8px'}}>

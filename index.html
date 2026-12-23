@@ -152,7 +152,7 @@
            any of them one token at a time. Midnight is a dark-first design
            in its own right, so this matters just as much for it as it does
            for the light ones. */
-        :root:not([data-theme="light"]):not([data-theme="corporate"]):not([data-theme="professional"]):not([data-theme="midnight"]):not([data-theme="flagship"]):not([data-theme="heritage"]):not([data-theme="energy"]):not([data-theme="muji"]):not([data-theme="luftplane"]):not([data-theme="miami"]):not([data-theme="miamidays"]):not([data-theme="claret"]):not([data-theme="barista"]):not([data-theme="festive"]):not([data-theme="desktop90s"]):not([data-theme="tube"]):not([data-theme="arcade"]){
+        :root:not([data-theme="light"]):not([data-theme="corporate"]):not([data-theme="professional"]):not([data-theme="midnight"]):not([data-theme="flagship"]):not([data-theme="heritage"]):not([data-theme="energy"]):not([data-theme="muji"]):not([data-theme="luftplane"]):not([data-theme="miami"]):not([data-theme="miamidays"]):not([data-theme="claret"]):not([data-theme="barista"]):not([data-theme="festive"]):not([data-theme="desktop90s"]):not([data-theme="tube"]):not([data-theme="arcade"]):not([data-theme="lucha"]){
           --title-grad:linear-gradient(135deg,#eef2f7,#93c5fd);
           --exp:#38bdf8;
           --exp-tint:#0c2a3d;
@@ -507,6 +507,88 @@
       :root[data-theme="festive"] [style*="background: var(--navy)"]{background:radial-gradient(rgba(255,255,255,0.16) 1.2px,transparent 1.8px) 0 0/22px 22px,radial-gradient(rgba(255,255,255,0.1) 1px,transparent 1.5px) 11px 11px/22px 22px,linear-gradient(160deg,#c0263a 0%,#9e1b2c 50%,#6e1020 100%)!important;border-bottom:4px solid #e8b64c!important}
       :root[data-theme="festive"] [style*="background: var(--navy)"] [style*="color: rgb(124, 147, 179)"]{color:#ffe0e4!important}
       :root[data-theme="festive"] [style*="background: var(--navy)"] [style*="color: rgb(147, 197, 253)"]{color:#f6d27a!important}
+      /* ── Lucha Libre ── a Mexican wrestling poster: midnight-purple arena
+         under a spotlight, hot pink, gold and cyan, Bungee poster lettering
+         with a pink drop for the title, cards with a hard cyan offset like a
+         screen-printed flyer, the three ring ropes (pink, white, cyan) along
+         the header and tab bar, and a sunburst on the hot-pink statement
+         card where a masked luchador does flips and dives (LuchaRing). */
+      :root[data-theme="lucha"]{
+        color-scheme: dark;
+        --exp:#00c2ff; --exp-tint:#0b2a45; --exp-ink:#8fe0ff;
+        --title-grad:linear-gradient(90deg,#ffd400,#ffd400);
+        --tag-purple:#e0a8ff;
+        --save-bg:#ffd400; --save-ink:#1a0b2e; --hero-label:#ffd400;
+        --page-bg:#1a0b2e; --surface:#27123f; --surface-rgb:39,18,63;
+        --surface-2:#30184d; --surface-2-rgb:48,24,77;
+        --chip-bg:#3b1e5e; --border:#5c2f8c; --border-2:#45236c;
+        --ink:#fff7fb; --muted:#ead2ee; --quiet:#b896c8;
+        --navy:#d81b78; --savebar:#120720; --navy-rgb:216,27,120; --sidebar-bg-rgb:18,7,32;
+        --accent:#ffd400;
+        --app-font:'Barlow Semi Condensed',system-ui,sans-serif; --num-font:'Oswald','Barlow Semi Condensed',system-ui,sans-serif;
+        --tint-blue:#12305a; --tint-red:#4d1230; --tint-green:#123d33; --tint-green-2:#164a3d;
+        --tint-purple:#3d1a66; --tint-amber:#4a3a10; --tint-amber-2:#5a4612; --tint-teal:#0e3d4a;
+        --text-navy:#ffd400; --text-red-deep:#ff8ab8; --text-green-deep:#5dffb0; --text-purple-deep:#e0a8ff;
+        --text-amber-deep:#ffd400; --tint-blue-2:#163a6a; --tint-brass:#4a1036; --tint-indigo:#24205a;
+        --text-indigo-deep:#c4c0ff; --surface-red-mid:#8a1450; --text-blue-deep:#8fe0ff;
+      }
+      :root[data-theme="lucha"] body,:root[data-theme="lucha"] [style*="background: var(--page-bg)"]{background:radial-gradient(ellipse 80% 60% at 50% -10%,#4d1c73 0%,#1a0b2e 60%,#0f0620 100%) fixed!important}
+      :root[data-theme="lucha"] .app-header{background:#120720!important;border-bottom:none!important;box-shadow:0 2px 0 #ff2d87,0 4px 0 #120720,0 6px 0 #ffffff,0 8px 0 #120720,0 10px 0 #00c2ff;margin-bottom:12px}
+      :root[data-theme="lucha"] .app-header > div:first-child span:first-child{font-family:'Bungee',Impact,sans-serif!important;font-weight:400!important;font-size:0.95em!important;letter-spacing:0.5px!important;color:#ffd400!important;background:none!important;-webkit-text-fill-color:#ffd400!important;text-shadow:2px 2px 0 #ff2d87}
+      :root[data-theme="lucha"] .app-header > div:first-child span:last-child{color:#8fe0ff!important}
+      :root[data-theme="lucha"] [style*="background: var(--surface)"]:not(.app-header){border:2px solid rgba(255,45,135,0.45)!important;box-shadow:4px 4px 0 rgba(0,194,255,0.45)!important}
+      :root[data-theme="lucha"] [style*="background: var(--surface)"] [style*="background: var(--surface)"]{box-shadow:none!important;border-color:var(--border-2)!important}
+      :root[data-theme="lucha"] button[style*="background: var(--surface)"]:not(.app-header){box-shadow:none!important;border:1px solid var(--border)!important}
+      :root[data-theme="lucha"] [style*="background: var(--navy)"]{background:repeating-conic-gradient(from 0deg at 50% 130%,rgba(255,255,255,0.09) 0deg 5deg,rgba(255,255,255,0) 5deg 10deg),linear-gradient(160deg,#e0207f,#a8125c)!important;border:2px solid #ffd400!important;box-shadow:4px 4px 0 #00c2ff!important}
+      :root[data-theme="lucha"] [style*="background: var(--navy)"] [style*="color: rgb(124, 147, 179)"]{color:#ffe3f0!important}
+      :root[data-theme="lucha"] [style*="background: var(--navy)"] [style*="color: rgb(147, 197, 253)"]{color:#ffd400!important}
+      :root[data-theme="lucha"] [style*="background: var(--navy)"] [style*="color: rgb(148, 163, 184)"]{color:#ffe3f0!important}
+      :root[data-theme="lucha"] [style*="background: var(--navy)"] [style*="--num-font"]:is([style*="font-size: 2"],[style*="font-size: 3"]){color:#ffffff!important;text-shadow:2px 2px 0 #7a0a40}
+      :root[data-theme="lucha"] [style*="--num-font"]:is([style*="font-size: 2"],[style*="font-size: 3"]){font-weight:700!important;letter-spacing:0.3px}
+      :root[data-theme="lucha"] h2{font-family:'Bungee',Impact,sans-serif!important;font-weight:400!important;letter-spacing:0.5px!important;color:#ffd400!important;text-shadow:2px 2px 0 #ff2d87}
+      :root[data-theme="lucha"] .app-sidebar{background:#120720!important;border-right:3px solid #ff2d87!important;box-shadow:3px 0 0 #00c2ff}
+      :root[data-theme="lucha"] .app-sidebar button[style*="color: rgb(16, 185, 129)"]{color:#5dffb0!important}
+      :root[data-theme="lucha"] .sidebar-theme-box::before{content:'★ LUCHA LIBRE ★';display:flex;align-items:center;justify-content:center;height:22px;margin-bottom:12px;font:400 11px/1 'Bungee',Impact,sans-serif;letter-spacing:1px;color:#ffd400;text-shadow:1px 1px 0 #ff2d87}
+      :root[data-theme="lucha"] .app-nav{background:#120720!important;border-top:none!important;box-shadow:0 -2px 0 #00c2ff,0 -4px 0 #120720,0 -6px 0 #ffffff,0 -8px 0 #120720,0 -10px 0 #ff2d87}
+
+      /* Lucha Libre: a luchador doing flips in a little ring on the Gross pay banner. */
+      .lucha-ring{display:none}
+      :root[data-theme="lucha"]{--lw:min(calc(100cqw + 8px),440px)}
+      :root[data-theme="lucha"] div:has(> .lucha-ring){container-type:inline-size}
+      /* Phones: the ring gets its own strip under the figures, full width. */
+      :root[data-theme="lucha"] div:has(> .lucha-ring:not(.wide)){padding-bottom:calc(var(--lw) * .3067 + 10px) !important}
+      :root[data-theme="lucha"] .lucha-ring{display:block;position:absolute;left:12px;bottom:4px;width:var(--lw);height:calc(var(--lw) * .3067);overflow:visible;pointer-events:none;z-index:0;filter:drop-shadow(0 3px 3px rgba(60,0,30,0.45))}
+      :root[data-theme="lucha"] .lucha-ring.wide{left:calc(50% - 60px);bottom:4px;width:300px;height:92px}
+      :root[data-theme="lucha"] .lucha-ring .lu-x,:root[data-theme="lucha"] .lucha-ring .lu-y,:root[data-theme="lucha"] .lucha-ring .lu-r,:root[data-theme="lucha"] .lucha-ring .lu-ropes{transform-box:view-box;transform-origin:0 0}
+      :root[data-theme="lucha"] .lucha-ring .lu-x{animation:luX 16s infinite}
+      :root[data-theme="lucha"] .lucha-ring .lu-y{animation:luY 16s infinite}
+      :root[data-theme="lucha"] .lucha-ring .lu-r{animation:luR 16s infinite}
+      :root[data-theme="lucha"] .lucha-ring .lu-ropes{animation:luRopes 16s infinite}
+      :root[data-theme="lucha"] .lucha-ring .lu-arms-up{opacity:0;animation:luArmsUp 16s infinite}
+      :root[data-theme="lucha"] .lucha-ring .lu-arms-down{animation:luArmsDown 16s infinite}
+      :root[data-theme="lucha"] .lucha-ring .lu-say{opacity:0}
+      :root[data-theme="lucha"] .lucha-ring .lu-say-1{animation:luSay1 16s infinite}
+      :root[data-theme="lucha"] .lucha-ring .lu-say-2{animation:luSay2 16s infinite}
+      /* The loop (16s): 0-12% runs in · 15-25% springboard front flip · 29-38% backflip on the spot ·
+         38-45% runs at the ropes, which give · 50-58% double moonsault back across · 62-78% flexes,
+         "¡ARRIBA!" · 80-92% tope over the far ropes and out · then back in from the left. */
+      @keyframes luX{0%{transform:translateX(-30px)}12%,15%{transform:translateX(100px)}25%,38%{transform:translateX(190px)}45%{transform:translateX(262px)}47%{transform:translateX(268px)}50%{transform:translateX(262px)}58%,80%{transform:translateX(150px)}86%{transform:translateX(250px)}92%,100%{transform:translateX(340px)}}
+      @keyframes luY{0%{transform:translateY(62px)}3%{transform:translateY(59px)}6%{transform:translateY(62px)}9%{transform:translateY(59px)}12%{transform:translateY(62px)}14%{transform:translateY(65px);animation-timing-function:cubic-bezier(.2,.7,.4,1)}20%{transform:translateY(22px);animation-timing-function:cubic-bezier(.6,0,.8,.4)}25%{transform:translateY(62px)}27%{transform:translateY(65px)}29%{transform:translateY(62px);animation-timing-function:cubic-bezier(.2,.7,.4,1)}33.5%{transform:translateY(20px);animation-timing-function:cubic-bezier(.6,0,.8,.4)}38%{transform:translateY(62px)}41%{transform:translateY(59px)}44%,50%{transform:translateY(62px);animation-timing-function:cubic-bezier(.2,.7,.4,1)}54%{transform:translateY(10px);animation-timing-function:cubic-bezier(.6,0,.8,.4)}58%{transform:translateY(62px)}60%{transform:translateY(66px)}62%,80%{transform:translateY(62px)}83%{transform:translateY(59px)}86%{transform:translateY(62px);animation-timing-function:cubic-bezier(.2,.7,.4,1)}89%{transform:translateY(30px);animation-timing-function:cubic-bezier(.6,0,.8,.4)}92%,100%{transform:translateY(62px)}}
+      @keyframes luR{0%,15%{transform:rotate(0deg)}25%,29%{transform:rotate(360deg)}38%,50%{transform:rotate(0deg)}58%,86%{transform:rotate(-720deg)}92%,100%{transform:rotate(-630deg)}}
+      @keyframes luRopes{0%,44%{transform:translateX(0)}47%{transform:translateX(5px)}50%{transform:translateX(-1px)}52%,100%{transform:translateX(0)}}
+      @keyframes luArmsUp{0%,61.9%{opacity:0}62%,78%{opacity:1}78.1%,100%{opacity:0}}
+      @keyframes luArmsDown{0%,61.9%{opacity:1}62%,78%{opacity:0}78.1%,100%{opacity:1}}
+      @keyframes luSay1{0%,63%{opacity:0;transform:scale(.6)}65%,76%{opacity:1;transform:scale(1)}78%,100%{opacity:0;transform:scale(1)}}
+      @keyframes luSay2{0%,24.5%{opacity:0;transform:scale(.6)}25.5%,29%{opacity:1;transform:scale(1)}30%,100%{opacity:0;transform:scale(1)}}
+      :root[data-theme="lucha"] .lucha-ring .lu-say{transform-box:fill-box;transform-origin:10% 100%}
+      @media (prefers-reduced-motion: reduce){
+        :root[data-theme="lucha"] .lucha-ring .lu-x,:root[data-theme="lucha"] .lucha-ring .lu-y,:root[data-theme="lucha"] .lucha-ring .lu-r,:root[data-theme="lucha"] .lucha-ring .lu-ropes,:root[data-theme="lucha"] .lucha-ring .lu-arms-up,:root[data-theme="lucha"] .lucha-ring .lu-arms-down,:root[data-theme="lucha"] .lucha-ring .lu-say{animation:none}
+        :root[data-theme="lucha"] .lucha-ring .lu-x{transform:translateX(150px)}
+        :root[data-theme="lucha"] .lucha-ring .lu-y{transform:translateY(62px)}
+        :root[data-theme="lucha"] .lucha-ring .lu-arms-up,:root[data-theme="lucha"] .lucha-ring .lu-say-1{opacity:1}
+        :root[data-theme="lucha"] .lucha-ring .lu-arms-down{opacity:0}
+      }
+
       /* ── Festive Home scene: one 13s loop, every part on the same clock ──
          0.5s elf pops up · 1.3s reindeer winds up · 1.8-2.6s bauble on a string
          swings and bonks the elf · 2.7s "ya filthy animal" · 4-5.6s rocking
