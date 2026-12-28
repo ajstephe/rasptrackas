@@ -3,6 +3,7 @@ import { LuchaRing } from './LuchaRing.jsx';
 import { Fragment, useState, useEffect, useRef, useCallback } from 'react';
 import { fmtGBP, fmtHrs, payLabel, shiftSpan } from '../lib/format.js';
 import { PayslipModal } from './ExpectedPayslips.jsx';
+import { MonthHover, MonthPopup } from './MonthBreakdown.jsx';
 import { Ico, FireExitIcon } from './Icons.jsx';
 import { useCountUp } from '../lib/useCountUp.js';
 import { localDateStr, PAY_PERIODS, getUKTaxYearStart } from '../lib/payPeriods.js';
@@ -33,6 +34,12 @@ export function TabDashboard({
   const pb = currPeriodIdx>=0 ? totals.periodBreakdown[currPeriodIdx] : null;
   // Pay month picked on the Monthly overtime chart (phones show its figures under it).
   const [chartPick, setChartPick] = useState(null);
+  // A bar's breakdown: {c, rect} under the mouse on computers, or the column
+  // tapped on a phone or folding phone (told apart by touch, not width).
+  const [barHover, setBarHover] = useState(null);
+  const [barPopup, setBarPopup] = useState(null);
+  const barTouch = useRef(false);
+  const hideBarHover = useCallback(()=>setBarHover(null),[]);
   // The expected payslip pop-up: the pay month index it opened on, or null.
   const [payslipAt, setPayslipAt] = useState(null);
   // Phones open and close the Overview card like Salary breakdown; computers always show it.
@@ -321,7 +328,14 @@ export function TabDashboard({
               {cols.map(c=>{ const isCurr=c.idx===currPeriodIdx, on=!wc&&c.idx===pickIdx;
                 const seg=(v,bg)=>v>0.005&&<i style={{display:'block',height:`${v/max*H}px`,background:bg}}/>;
                 return (
-                  <button key={c.p.month} type="button" onClick={wc?()=>openSummary(c.p.month):()=>setChartPick(c.idx)} aria-pressed={wc?undefined:on}
+                  <button key={c.p.month} type="button" 
+                    onPointerDown={ev=>{ barTouch.current = ev.pointerType!=='mouse'; }}
+                    onPointerEnter={ev=>{ if (wc && ev.pointerType==='mouse') setBarHover({c, rect:ev.currentTarget.getBoundingClientRect()}); }}
+                    onPointerLeave={hideBarHover} onBlur={hideBarHover}
+                    onFocus={ev=>{ if (wc && ev.currentTarget.matches(':focus-visible')) setBarHover({c, rect:ev.currentTarget.getBoundingClientRect()}); }}
+                    onClick={()=>{ const touch = barTouch.current; barTouch.current = false; setBarHover(null);
+                      if (!wc) setChartPick(c.idx);
+                      if (!wc || touch) setBarPopup(c); else openSummary(c.p.month); }} aria-pressed={wc?undefined:on}
                     aria-label={`${payLabel(c.p.month)}${c.future?' (forecast)':''}: overtime submitted ${fmtGBP(c.g)}, to submit ${fmtGBP(c.t)}, planned ${fmtGBP(c.e)}, total pay ${fmtGBP(c.gross)}, take-home ${fmtGBP(c.takeHome)}`}
                     style={{flex:'1 1 0',minWidth:0,display:'flex',justifyContent:'center',background:on?'var(--tint-brass)':'none',borderRadius:'7px',border:'none',padding:wc?0:'3px 0',cursor:'pointer',fontFamily:'inherit',touchAction:'manipulation'}}>
                     <span style={{height:`${H}px`,width:wc?'40%':'58%',display:'flex',flexDirection:'column-reverse',borderRadius:'5px',overflow:'hidden',background:'var(--surface-2)',boxShadow:ring(c),...dash(c)}}>
@@ -743,6 +757,8 @@ export function TabDashboard({
 
     <div style={{fontSize:'10.5px',color:'var(--text-red-deep)',textAlign:'center',lineHeight:1.5,padding:'8px 12px 0'}}>For guidance only. Always verify amounts against your payslip.</div>
     </div>}
+    {barHover&&!barPopup&&<MonthHover {...barHover} onHide={hideBarHover} MONO={MONO}/>}
+    {barPopup&&<MonthPopup c={barPopup} onClose={()=>setBarPopup(null)} onSummary={()=>{ const m=barPopup.p.month; setBarPopup(null); showMonthInSummary(m); }} MONO={MONO} BRASS={BRASS}/>}
     {payslipAt!=null&&<PayslipModal payYear={totals.periodBreakdown} settings={settings} saveSett={saveSett} S={S} startIdx={payslipAt} onClose={()=>setPayslipAt(null)} MONO={MONO} BRASS={BRASS} isWide={isWide}/>}
   </div>
   );
