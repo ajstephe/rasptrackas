@@ -62,14 +62,14 @@ export function TabDashboard({
   // for the "Less deductions" line.
   const afterFor = month => deductionsFor(settings, month).after;
   // What should land in the bank on the current pay month's payday: pay,
-  // overtime paid, claimed or planned for it, less tax, NI, pension and the
-  // deductions taken that month.
+  // and the overtime and PA submitted for it, less tax, NI, pension and the
+  // deductions taken that month. Claims still to submit and planned shifts
+  // stay out, so it matches the month's expected payslip.
   const currTakeHome = (()=>{
     if (currPeriodIdx<0 || !settings.rank) return null;
     const pb = totals.periodBreakdown?.[currPeriodIdx]; if (!pb || !(pb.baseAmt>0)) return null;
-    const ts = totals.toSubmit?.[currPeriodIdx], ex = totals.expected?.[currPeriodIdx];
     const after = afterFor(PAY_PERIODS[currPeriodIdx].month);
-    return { net:(pb.monthNet||0)+(ts&&ts.gross>0.005?(ts.net||0):0)+(ex&&ex.n>0?(ex.net||0):0)-after, ded: after+(pb.sacrifice||0) };
+    return { net:(pb.monthNet||0)-after, ded: after+(pb.sacrifice||0) };
   })();
   const takeHomeTag = big => currTakeHome && <div style={{textAlign:'right',lineHeight:1.2}}>
     <div style={{fontFamily:MONO,fontSize:big?'15px':'14px',fontWeight:700,color:'var(--text-green-deep)'}}>{fmtGBP(currTakeHome.net)}</div>
@@ -231,8 +231,10 @@ export function TabDashboard({
       const ex = totals.expected?.[idx]; const eOn = ex && ex.n>0;
       const t = tOn ? ts.gross : 0, tn = tOn ? (ts.net||0) : 0, e = eOn ? ex.gross : 0, en = eOn ? (ex.net||0) : 0;
       const ot = g+t+e, otN = gn+tn+en;
+      // The bars stack all three; the pay figures under them count submitted
+      // claims only (g), so each month matches its expected payslip.
       return { p, idx, sal, g, t, e, ot, otN, future: !!pb.payDate && pb.payDate > today, payDate: pb.payDate,
-        gross: sal+ot, ded: sal>0.005?afterFor(p.month)+(pb.sacrifice||0):0, takeHome: (pb.monthNet||0)+tn+en-(sal>0.005?afterFor(p.month):0) };
+        gross: sal+g, ded: sal>0.005?afterFor(p.month)+(pb.sacrifice||0):0, takeHome: (pb.monthNet||0)-(sal>0.005?afterFor(p.month):0) };
     });
     // Shown as soon as pay is set up, even before any overtime or PA: the
     // salary, net and take-home rows are useful on their own.
@@ -273,7 +275,7 @@ export function TabDashboard({
     // Computers: one row per figure, a cell per month under its column.
     const ROWS = [
       ['Salary & allowances', c=>cell(c.sal,'var(--muted)')],
-      ['Overtime & PA', c=>c.ot>0.005?cell(c.ot,'var(--ink)',700):<span style={{color:'var(--quiet)'}}>–</span>],
+      ['Overtime & PA', c=>c.g>0.005?cell(c.g,'var(--ink)',700):<span style={{color:'var(--quiet)'}}>–</span>],
       ['Total gross', c=>cell(c.gross,'var(--ink)',800)],
       // Pay after tax, NI and pension, before the person's own deductions;
       // only worth its own row once there are deductions to separate it from.
@@ -320,7 +322,7 @@ export function TabDashboard({
                 const seg=(v,bg)=>v>0.005&&<i style={{display:'block',height:`${v/max*H}px`,background:bg}}/>;
                 return (
                   <button key={c.p.month} type="button" onClick={wc?()=>openSummary(c.p.month):()=>setChartPick(c.idx)} aria-pressed={wc?undefined:on}
-                    aria-label={`${payLabel(c.p.month)}${c.future?' (forecast)':''}: overtime ${fmtGBP(c.ot)}, total pay ${fmtGBP(c.gross)}, take-home ${fmtGBP(c.takeHome)}`}
+                    aria-label={`${payLabel(c.p.month)}${c.future?' (forecast)':''}: overtime submitted ${fmtGBP(c.g)}, to submit ${fmtGBP(c.t)}, planned ${fmtGBP(c.e)}, total pay ${fmtGBP(c.gross)}, take-home ${fmtGBP(c.takeHome)}`}
                     style={{flex:'1 1 0',minWidth:0,display:'flex',justifyContent:'center',background:on?'var(--tint-brass)':'none',borderRadius:'7px',border:'none',padding:wc?0:'3px 0',cursor:'pointer',fontFamily:'inherit',touchAction:'manipulation'}}>
                     <span style={{height:`${H}px`,width:wc?'40%':'58%',display:'flex',flexDirection:'column-reverse',borderRadius:'5px',overflow:'hidden',background:'var(--surface-2)',boxShadow:ring(c),...dash(c)}}>
                       {seg(c.g,GRN)}{seg(c.t,RED)}{seg(c.e,STRIPE)}
@@ -361,7 +363,7 @@ export function TabDashboard({
             </div>
             {line('Salary & allowances',pick.sal,false,'var(--muted)')}
             {/* Same rows as the desktop table. */}
-            {line('Overtime & PA',pick.ot,false,pick.ot>0.005?'var(--ink)':'var(--quiet)')}
+            {line('Overtime & PA',pick.g,false,pick.g>0.005?'var(--ink)':'var(--quiet)')}
             {line('Total gross',pick.gross,true,'var(--ink)')}
             {pick.ded>0.005&&line('Total net',pick.takeHome+pick.ded,false,'var(--ink)')}
             {line(pick.ded>0.005?'Net inc deductions':'Take-home',pick.takeHome,false,'var(--text-green-deep)')}
