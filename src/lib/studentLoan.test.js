@@ -24,6 +24,10 @@ describe('student loan on a month of pay', () => {
     expect(thresholdsFor('2026-03-20')['2']).toBe(28470);   // March 2026 pay is 2025/26
     expect(thresholdsFor('2026-04-20')['2']).toBe(29385);
     expect(thresholdsFor('2031-04-20')['2']).toBe(29385);   // later years use the latest known
+    // April 2027 pay switches to 2027/28 on its own.
+    expect(thresholdsFor('2027-03-19')['1']).toBe(26900);
+    expect(thresholdsFor('2027-04-20')['1']).toBe(28005);
+    expect(thresholdsFor('2027-04-20')['5']).toBe(26025);
     expect(payeSL(3000, P2, '2026-03-20').total).toBe(56);   // 9% of (3000 − 2372.50) = 56.47
   });
 

@@ -910,18 +910,18 @@ export function TabSettings({
                         const setC = patch => setCh(ch.map((x,k)=>k===c.i?{...x,...patch}:x));
                         const live = hasStudentLoan(c);
                         return (
-                          <div key={c.i} style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'6px',padding:'7px 0',borderBottom:'1px dashed var(--border)'}}>
+                          <div key={c.i} style={{display:'flex',flexWrap:narrow?'nowrap':'wrap',alignItems:'center',gap:narrow?'5px':'6px',padding:'7px 0',borderBottom:'1px dashed var(--border)'}}>
                             <span aria-hidden="true" style={{width:'10px',height:'10px',borderRadius:'50%',flexShrink:0,background:live?VIOLET:'transparent',border:`2px solid ${VIOLET}`}}/>
-                            <span style={{fontSize:'12px',fontWeight:800,color:'var(--muted)'}}>From</span>
-                            <select aria-label="From pay month" value={c.from} onChange={e=>setC({from:e.target.value})} style={{...S.inp,flex:'0 1 auto',width:'auto',minWidth:0,background:'var(--surface-2)',padding:'6px 8px',fontSize:'14px'}}>
-                              {opts.map(p=><option key={p.month} value={p.month}>{short(p.month)} pay</option>)}
+                            {!narrow && <span style={{fontSize:'12px',fontWeight:800,color:'var(--muted)'}}>From</span>}
+                            <select aria-label="From pay month" value={c.from} onChange={e=>setC({from:e.target.value})} style={{...S.inp,flex:narrow?'1 1 0':'0 1 auto',width:'auto',minWidth:0,background:'var(--surface-2)',padding:narrow?'6px 4px 6px 7px':'6px 8px',fontSize:'14px'}}>
+                              {opts.map(p=><option key={p.month} value={p.month}>{narrow ? `${p.month.slice(0,3)} ’${p.month.slice(-2)}` : `${short(p.month)} pay`}</option>)}
                             </select>
-                            <select aria-label="Plan from then" value={c.plan} onChange={e=>setC({plan:e.target.value})} style={{...S.inp,flex:'0 1 auto',width:'auto',minWidth:0,background:'var(--surface-2)',padding:'6px 8px',fontSize:'14px'}}>
+                            <select aria-label="Plan from then" value={c.plan} onChange={e=>setC({plan:e.target.value})} style={{...S.inp,flex:narrow?'1 1 0':'0 1 auto',width:'auto',minWidth:0,background:'var(--surface-2)',padding:narrow?'6px 4px 6px 7px':'6px 8px',fontSize:'14px'}}>
                               <option value="none">{c.pg ? 'No plan' : 'Paid off'}</option>
                               {SL_PLANS.map(p=><option key={p} value={p}>Plan {p}</option>)}
                             </select>
-                            <button type="button" aria-pressed={!!c.pg} onClick={()=>setC({pg:!c.pg})} style={{...chip(!!c.pg), padding:'5px 10px', fontSize:'12px'}}>{c.pg ? '✓ Postgrad' : '+ Postgrad'}</button>
-                            <button type="button" aria-label="Remove" onClick={()=>setCh(ch.filter((_,k)=>k!==c.i))} style={{background:'none',border:'none',padding:'6px',cursor:'pointer',display:'flex',marginLeft:'auto'}}><Ico n="x" s={14} c="var(--quiet)"/></button>
+                            <button type="button" aria-pressed={!!c.pg} aria-label="Postgraduate loan" onClick={()=>setC({pg:!c.pg})} style={{...chip(!!c.pg), padding:narrow?'5px 8px':'5px 10px', fontSize:'12px', flexShrink:0}}>{narrow ? 'PG' : c.pg ? '✓ Postgrad' : '+ Postgrad'}</button>
+                            <button type="button" aria-label="Remove" onClick={()=>setCh(ch.filter((_,k)=>k!==c.i))} style={{background:'none',border:'none',padding:narrow?'4px':'6px',cursor:'pointer',display:'flex',marginLeft:'auto',flexShrink:0}}><Ico n="x" s={14} c="var(--quiet)"/></button>
                           </div>);
                       })}
                       <button type="button" onClick={()=>{ const li = months.findIndex(p=>p.month===last.from); const from = months[Math.min(months.length-1, Math.max(li+1, months.findIndex(p=>p.month===curMonth)))].month; setCh([...ch, hasStudentLoan(last) ? { from, plan:'none', pg:false } : { from, plan:'2', pg:false }]); }}

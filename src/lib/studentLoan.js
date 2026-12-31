@@ -22,6 +22,9 @@ export const SL_THRESHOLDS = {
   2024: { '1':24990, '2':27295, '4':31395, '5':null, pg:21000 },
   2025: { '1':26065, '2':28470, '4':32745, '5':null, pg:21000 },
   2026: { '1':26900, '2':29385, '4':33795, '5':25000, pg:21000 },
+  // 2027/28: Plan 1 and 5 announced; Plan 2 and postgraduate frozen.
+  // Plan 4 not yet announced, so it stays at 2026/27's until it is.
+  2027: { '1':28005, '2':29385, '4':33795, '5':26025, pg:21000 },
 };
 const YEARS = Object.keys(SL_THRESHOLDS).map(Number).sort((a, b) => a - b);
 
