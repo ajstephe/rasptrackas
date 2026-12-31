@@ -62,6 +62,8 @@ function PayslipPanel({ months, pick, setPick, settings, saveSett, S, MONO, BRAS
       [pb.pensionOut ? 'Pension (opted out)' : `Pension (${pct(pb.pensionRate || 0)})`, pb.periodPension],
       ['PAYE income tax', pb.monthTax],
       ['National Insurance', pb.monthNI],
+      ...(pb.slParts?.plan > 0 ? [[`Student loan (Plan ${pb.slPlan.plan})`, pb.slParts.plan]] : []),
+      ...(pb.slParts?.pg > 0 ? [['Postgraduate loan', pb.slParts.pg]] : []),
       ...own.map(([n, a, pre]) => [pre ? `${n} (before tax)` : n, a]),
     ].sort(([a], [b]) => a.localeCompare(b, 'en-GB', { sensitivity: 'base' }));   // A–Z, as on a Met payslip
     const totalDed = deductions.reduce((s, [, a]) => s + a, 0);

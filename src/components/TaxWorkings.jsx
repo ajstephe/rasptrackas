@@ -137,13 +137,21 @@ export default function TaxWorkings({ v, kind, onClose, BRASS }) {
         <Why>NI doesn't build up over the year like tax does, so there's never any catching up to do later.</Why>
       </Step>
 
-      <Step n={7} title="What reaches your bank">
+      {v.sl > 0.005 && (
+        <Step n={7} title="Student loan">
+          <Say>Student loan is worked out like NI, on each month's pay on its own (after salary sacrifice): 9% of the part over your plan's monthly threshold, 6% for a postgraduate loan, rounded down to the pound. Overtime months take more.</Say>
+          <Sum lines={[['Taken over these months', g(v.sl), '']]} total={['Student loan', g(v.sl)]} tone="var(--text-red-deep)"/>
+        </Step>
+      )}
+
+      <Step n={v.sl > 0.005 ? 8 : 7} title="What reaches your bank">
         <Sum lines={[
           ['Total pay', g(v.gross), ''],
           [v.pension < 0.005 ? 'Police pension (opted out)' : 'Police pension', g(v.pension), '−'],
           v.sacrifice > 0.005 && ['Salary sacrifice', g(v.sacrifice), '−'],
           ['Income tax', g(b.totalTax), '−'],
           ['National Insurance', g(v.niMain + v.niUpper), '−'],
+          v.sl > 0.005 && ['Student loan', g(v.sl), '−'],
         ]} total={['Net pay (the payslip figure)', g(v.net)]}/>
         {v.other > 0.005 && (
           <>

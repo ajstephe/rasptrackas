@@ -31,11 +31,11 @@ const monthRow = (pb, settings, calcEntry, todayStr) => {
     h133: hrs.h133, h150: hrs.h150, h200: hrs.h200, otHrs: hrs.h133 + hrs.h150 + hrs.h200, paN,
     gross: pb.monthGross, pension: pb.periodPension, sacrifice,
     taxable: r2(pb.monthGross - pb.periodPension - sacrifice),
-    tax: pb.monthTax, ni: pb.monthNI, other, net: r2(pb.monthNet - other),
+    tax: pb.monthTax, ni: pb.monthNI, sl: pb.monthSL || 0, other, net: r2(pb.monthNet - other),
   };
 };
 
-const KEYS = ['salary', 'lw', 'la', 'ot', 'pa', 'gross', 'pension', 'sacrifice', 'taxable', 'tax', 'ni', 'other', 'net'];
+const KEYS = ['salary', 'lw', 'la', 'ot', 'pa', 'gross', 'pension', 'sacrifice', 'taxable', 'tax', 'ni', 'sl', 'other', 'net'];
 const totalsOf = rows => {
   const t = {};
   KEYS.forEach(k => { t[k] = sum(rows, x => x[k]); });
@@ -50,7 +50,7 @@ export function buildStatement({ months, settings, calcEntry, todayStr, yearLabe
   const hasForecast = paidRows.length < rows.length;
   const split = hasForecast && paidRows.length > 0;     // show "Paid to date" next to the full year
   const tPaid = totalsOf(paidRows), tAll = totalsOf(rows);
-  const show = { lw: tAll.lw > 0, la: tAll.la > 0, sac: tAll.sacrifice > 0, other: tAll.other > 0, extras: tAll.ot + tAll.pa > 0 };
+  const show = { sl: tAll.sl > 0, lw: tAll.lw > 0, la: tAll.la > 0, sac: tAll.sacrifice > 0, other: tAll.other > 0, extras: tAll.ot + tAll.pa > 0 };
   const cols = split ? ['Paid to date', 'Full year'] : [single ? rows[0].month : 'Tax year'];
   const pick = k => (split ? [tPaid[k], tAll[k]] : [tAll[k]]);
   const totalLabel = single ? 'Total' : hasForecast ? 'Full year' : 'Tax year total';
@@ -74,6 +74,7 @@ export function buildStatement({ months, settings, calcEntry, todayStr, yearLabe
     { label: 'Taxable pay', v: pick('taxable'), total: true },
     { label: 'Income tax', v: pick('tax'), minus: true },
     { label: 'National Insurance', note: 'employee', v: pick('ni'), minus: true },
+    show.sl && { label: 'Student loan', v: pick('sl'), minus: true },
     show.other && { label: 'Other deductions', note: 'after tax', v: pick('other'), minus: true },
     { label: 'Net pay', v: pick('net'), total: true },
   ].filter(Boolean);

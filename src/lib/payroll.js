@@ -4,6 +4,7 @@ import { RATE_CHANGE_DATE } from './payPeriods.js';
 import { svcDataOn } from './payRates.js';
 import { deductionsFor } from './deductions.js';
 import { paidByPreviousForce, p45For } from './forceMove.js';
+import { slPlanOn, payeSL } from './studentLoan.js';
 
 // ─── payroll: one pay month = one PAYE tax month ─────────────────────────────
 // Pay lands on the 20th of the month each pay period is named after, or the
@@ -55,7 +56,7 @@ export const claimedParts = (e, settings) => {
   return parts;
 };
 
-const zeroResult = { tax:0, ni:0, net:0, rate:0, bandName:null };
+const zeroResult = { tax:0, ni:0, sl:0, net:0, rate:0, bandName:null };
 
 // Tax and NI on a slice of pay added to a payslip: `payBefore` is taxable
 // pay to date before it, `monthPayBefore` this month's gross before it.
@@ -63,18 +64,21 @@ const zeroResult = { tax:0, ni:0, net:0, rate:0, bandName:null };
 // code, tax due for the year so far at that month; on a month 1 code, tax
 // already paid plus tax on this month's pay alone. Either way, the month's
 // tax is tax(pay to date after it) less the tax paid before it.
-const monthTaxFns = ({ taxMonth, cumPrev=0, paidBefore=0, taxInfo, taxBasis }) => {
+const monthTaxFns = ({ taxMonth, cumPrev=0, paidBefore=0, taxInfo, taxBasis, slPlan=null, payDate=null }) => {
   const m1 = taxBasis === 'month1';
   return {
     tax: x => m1 ? paidBefore + taxToDateFor(x - cumPrev, 1, taxInfo) : taxToDateFor(x, taxMonth, taxInfo),
     band: x => m1 ? payeBandName(x - cumPrev, 1, taxInfo) : payeBandName(x, taxMonth, taxInfo),
+    // Student loan on a month's pay (worked out like NI, on the month alone).
+    sl: x => payeSL(x, slPlan, payDate).total,
   };
 };
 const paySlice = (fns, payBefore, amount, monthPayBefore) => {
   if (amount <= 0) return zeroResult;
   const tax = fns.tax(payBefore+amount) - fns.tax(payBefore);
   const ni  = payeNI(monthPayBefore+amount) - payeNI(monthPayBefore);
-  return { tax, ni, net: amount-tax-ni, rate: (tax+ni)/amount*100, bandName: fns.band(payBefore+amount) };
+  const sl  = fns.sl(monthPayBefore+amount) - fns.sl(monthPayBefore);
+  return { tax, ni, sl, net: amount-tax-ni-sl, rate: (tax+ni+sl)/amount*100, bandName: fns.band(payBefore+amount) };
 };
 const fnsOf = pb => monthTaxFns(pb);
 
@@ -185,7 +189,10 @@ export const runPayYear = ({ periods, settings, svcData, money }) => {
     }
     const cumPrev = cum;
     let paidBefore = taxToDate;
-    const fns = monthTaxFns({ taxMonth, cumPrev, paidBefore, taxInfo: tc.info, taxBasis: tc.basis });
+    // Student loan(s) being repaid this month (More › Monthly deductions);
+    // a previous force's months were theirs to deduct.
+    const slPlan = prevForce ? { plan:'none', pg:false } : slPlanOn(settings, p.month);
+    const fns = monthTaxFns({ taxMonth, cumPrev, paidBefore, taxInfo: tc.info, taxBasis: tc.basis, slPlan, payDate });
     const otResult = paySlice(fns, cumBase, ot, niBase);
     const paResult = paySlice(fns, cumBase+ot, pa, niBase+ot);
     cum = cumBase + ot + pa;
@@ -199,7 +206,10 @@ export const runPayYear = ({ periods, settings, svcData, money }) => {
     if (ytd) paidBefore = ytd.tax - monthTax;
     taxToDate = paidBefore + monthTax;
     const monthNI = payeNI(monthGross - sacrifice);
-    const monthNet = monthGross - periodPension - monthTax - monthNI - sacrifice;
+    // Student loan comes off the same pay NI is worked out on.
+    const slParts = payeSL(monthGross - sacrifice, slPlan, payDate);
+    const monthSL = slParts.total;
+    const monthNet = monthGross - periodPension - monthTax - monthNI - monthSL - sacrifice;
     // The month's take-home that isn't overtime or PA, shared between the
     // salary, London Weighting and London Allowance in proportion to the
     // above. With no overtime that's exactly their own figures; with heavy
@@ -218,7 +228,7 @@ export const runPayYear = ({ periods, settings, svcData, money }) => {
       combinedGross: ot+pa, combinedNet: otResult.net+paResult.net,
       cumBase, cumAfter: cum, parts, cumPrev, paidBefore,
       taxCode: tc.label, taxInfo: tc.info, taxBasis: tc.basis, laParts: m.laParts,
-      monthGross, monthTax, monthNI, monthNet, taxToDate,
+      monthGross, monthTax, monthNI, monthSL, slParts, slPlan, monthNet, taxToDate,
     };
   });
 };
@@ -281,7 +291,7 @@ export const partNets = pb => {
     const cumBefore = pb.cumBase + prior;
     const r = paySlice(fnsOf(pb), cumBefore, part.amount, (pb.niBase ?? pb.baseAmt) + prior);
     prior += part.amount;
-    return { part, net:r.net, tax:r.tax, ni:r.ni, rate:r.rate, bandName:r.bandName, cumBefore };
+    return { part, net:r.net, tax:r.tax, ni:r.ni, sl:r.sl, rate:r.rate, bandName:r.bandName, cumBefore };
   });
 };
 

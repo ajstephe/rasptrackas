@@ -3146,7 +3146,7 @@ export default function App() {
         sacrifice: add(pb=>pb.sacrifice||0), niMain, niUpper: Math.max(0, ni - niMain),
         other: add(pb=>deductionsFor(settings, pb.month).after), fraction,
         gross, pension, pensionable: add(pb=>pb.pensionablePayThisPeriod), pensionRate: last ? last.pensionRate : 0,
-        taxable, tax: add(pb=>pb.monthTax), ni: add(pb=>pb.monthNI), net: add(pb=>pb.monthNet),
+        taxable, tax: add(pb=>pb.monthTax), ni: add(pb=>pb.monthNI), sl: add(pb=>pb.monthSL||0), net: add(pb=>pb.monthNet),
         months: months.length,
         breakdown: last ? payeTaxBreakdown(last.cumAfter, last.taxMonth, last.taxInfo) : payeTaxBreakdown(0, 1),
         taxCode: last ? last.taxCode : '1257L',
@@ -4913,7 +4913,7 @@ export default function App() {
     // Money, and what's taken off it, come from the same pay-month shares
     // the app and the spreadsheet use: every claim dated in the range,
     // valued at its share of its pay month's take-home.
-    let ot=0, pa=0, net=0, tax=0, ni=0, lastBand=null;
+    let ot=0, pa=0, net=0, tax=0, ni=0, sl=0, lastBand=null;
     payYearFor(fyForRange).forEach(pb=>partNets(pb).forEach(sh=>{
       if (!inRange(sh.part.date)) return;
       if (sh.part.kind==='ot') {
@@ -4926,7 +4926,7 @@ export default function App() {
         rateAmt.hours133 += c.ot1;   rateAmt.hours150 += c.ot2;   rateAmt.hours200 += c.ot3;
       }
       else { pa += sh.part.amount; paCounts[sh.part.entry.paRate] = (paCounts[sh.part.entry.paRate]||0)+1; }
-      net += sh.net; tax += sh.tax; ni += sh.ni; if (sh.bandName) lastBand = sh.bandName;
+      net += sh.net; tax += sh.tax; ni += sh.ni; sl += sh.sl||0; if (sh.bandName) lastBand = sh.bandName;
     }));
     // Shifts taken wholly as TOIL have no pay to claim, but their TOIL is
     // still banked when the overtime is claimed.
@@ -4944,10 +4944,10 @@ export default function App() {
     const pensionForRange = monthsInRange.reduce((s,pb)=>s+pb.periodPension,0);
     const pensionRate = monthsInRange.length ? monthsInRange[monthsInRange.length-1].pensionRate : 0;
     const r = getRates(settings.rank, settings.service, end);
-    const result = { net, tax, ni, bandName:lastBand, rate: gross>0 ? (1-net/gross)*100 : 0 };
+    const result = { net, tax, ni, sl, bandName:lastBand, rate: gross>0 ? (1-net/gross)*100 : 0 };
 
     return { rangeEntries, ot, pa, hrs, toilBanked, rateHrs, rateAmt, paCounts, gross,
-      net:result.net, tax:result.tax, ni:result.ni, bandName:result.bandName, rate:result.rate, rates:r,
+      net:result.net, tax:result.tax, ni:result.ni, sl:result.sl, bandName:result.bandName, rate:result.rate, rates:r,
       pensionForRange, pensionRate, pensionablePayForRange,
       clippedFrom: clipped ? effectiveStart : null };
   };
@@ -6105,6 +6105,7 @@ export default function App() {
                       <div style={{display:'flex',justifyContent:'space-between',padding:'5px 0',fontSize:'12.5px',fontWeight:800,color:'#0f172a'}}><span>Gross Overtime &amp; PA</span><span style={{fontFamily:PRINT_NUM,fontWeight:600}}>{fmtGBP(d.gross)}</span></div>
                       <div style={{display:'flex',justifyContent:'space-between',padding:'5px 0',fontSize:'12.5px',color:'#dc2626'}}><span>Est. Income Tax{d.bandName?` (${d.bandName})`:''}</span><span style={{fontFamily:PRINT_NUM}}>−{fmtGBP(d.tax)}</span></div>
                       <div style={{display:'flex',justifyContent:'space-between',padding:'5px 0',fontSize:'12.5px',color:'#dc2626'}}><span>Est. National Insurance</span><span style={{fontFamily:PRINT_NUM}}>−{fmtGBP(d.ni)}</span></div>
+                      {d.sl>0.005&&<div style={{display:'flex',justifyContent:'space-between',padding:'5px 0',fontSize:'12.5px',color:'#dc2626'}}><span>Est. Student Loan</span><span style={{fontFamily:PRINT_NUM}}>−{fmtGBP(d.sl)}</span></div>}
                       <div style={{display:'flex',justifyContent:'space-between',padding:'10px 0 0',marginTop:'6px',borderTop:'1px solid #f1f5f9',fontSize:'16px',fontWeight:600,color:'#059669'}}><span>Estimated Net</span><span style={{fontFamily:PRINT_NUM}}>{fmtGBP(d.net)}</span></div>
                     </div>
                   </>

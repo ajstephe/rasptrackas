@@ -76,6 +76,14 @@ export const migrateSettings = s => {
       .filter((c, i, a) => !a.slice(i + 1).some(x => x.from === c.from)).slice(-12);
     if (po.length) out.pensionOptOut = po;
   }
+  // Student loan (More › Monthly deductions): which plan, and whether a
+  // postgraduate loan is being repaid, from a pay month onwards.
+  if (Array.isArray(s.studentLoan)) {
+    const sl = s.studentLoan.filter(c => c && typeof c === 'object' && typeof c.from === 'string' && /^[A-Za-z]+ \d{4}$/.test(c.from))
+      .map(c => ({ from:c.from, plan: ['1','2','4','5'].includes(c.plan) ? c.plan : 'none', pg: c.pg === true }))
+      .filter((c, i, a) => !a.slice(i + 1).some(x => x.from === c.from)).slice(-24);
+    if (sl.length) out.studentLoan = sl;
+  }
   // "Add it later" from setup's moved-forces step: Home reminds them.
   if (s.p45Later === true) out.p45Later = true;
   // Moved forces this tax year (More › Config): the switch and the P45's

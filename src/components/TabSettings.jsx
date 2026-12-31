@@ -4,7 +4,8 @@ import { createPortal } from 'react-dom';
 import { CURRENT_FY_YEAR, PAY_PERIODS, generateFYPeriods, localDateStr, getUKTaxYearStart } from '../lib/payPeriods.js';
 import { payDateOf, grossForImportedNet, pensionOptedOut } from '../lib/payroll.js';
 import { PAY_RATES } from '../lib/payRates.js';
-import { deductionFor, deductionsFor, DEDUCTION_PRESETS, PRE_TAX_PRESETS } from '../lib/deductions.js';
+import { deductionFor, deductionsFor, monthOrdinal, DEDUCTION_PRESETS, PRE_TAX_PRESETS } from '../lib/deductions.js';
+import { slPlanOn, hasStudentLoan, slPlanLabel, thresholdsFor, monthlyThreshold, SL_PLANS } from '../lib/studentLoan.js';
 import { taxCodeOn, LONDON_WEIGHTING, LONDON_ALLOWANCE } from '../lib/tax.js';
 import { p45ForTaxYear } from '../lib/forceMove.js';
 import { fmtGBP } from '../lib/format.js';
@@ -331,7 +332,7 @@ export function TabSettings({
   const ROW_GROUPS = [
     ['Your pay', [
       ['pay','Rank & pay point','user','var(--tint-blue)','#2563eb', settings.service || 'Not set'],
-      ['deductions','Monthly deductions','cash','var(--tint-green)','#059669', dedTotal>0.005 ? fmtGBP(dedTotal) : 'None'],
+      ['deductions','Monthly deductions','cash','var(--tint-green)','#059669', dedTotal>0.005 ? fmtGBP(dedTotal) : (()=>{ const m = PAY_PERIODS.find(p=>p.start<=localDateStr() && localDateStr()<=p.end)?.month; const sl = slPlanOn(settings, m); return hasStudentLoan(sl) ? slPlanLabel(sl) : 'None'; })()],
       ...(hasPay ? [
         ['taxcode','Tax code','calc','var(--tint-amber)',BRASS, curMonthLabel ? taxCodeOn(settings, curMonthLabel).label.replace(' Emergency (Non Cumul.)',' M1') : ''],
         ['ytd','Year to date & P45','shield','var(--tint-amber)',BRASS, [ytdSaved ? ytdSaved.month.split(' ')[0].slice(0,3)+' payslip' : '', p45 ? 'P45' : ''].filter(Boolean).join(' · ') || 'Not set', 'Match your payslip’s PAYE'],
@@ -797,7 +798,7 @@ export function TabSettings({
             {/* Same note as setup, so nobody adds what payroll already takes. */}
             <div style={{display:'flex',alignItems:'flex-start',gap:'8px',background:'var(--tint-green)',border:'1px solid var(--border-2)',borderRadius:'11px',padding:'9px 11px',marginBottom:'10px'}}>
               <span style={{display:'flex',flexShrink:0,marginTop:'1px'}}><Ico n="check" s={14} c="#059669" w={2.6}/></span>
-              <span style={{fontSize:'12px',color:'var(--text-green-deep)',lineHeight:1.45,fontWeight:600}}>{pensionOptedOut(settings, curMonth) ? 'Income tax (PAYE) and National Insurance' : 'Your pension, income tax (PAYE) and National Insurance'} are worked out and taken off automatically, so there's no need to add them here.</span>
+              <span style={{fontSize:'12px',color:'var(--text-green-deep)',lineHeight:1.45,fontWeight:600}}>{pensionOptedOut(settings, curMonth) ? 'Income tax (PAYE), National Insurance' : 'Your pension, income tax (PAYE), National Insurance'}{hasStudentLoan(slPlanOn(settings, curMonth)) ? ' and student loan' : ''} are worked out and taken off automatically, so there's no need to add them here.</span>
             </div>
             {/* Police pension opt-out: off from a pay month, and back on
                 from a later one if they rejoin. Saved straight away. */}
@@ -844,6 +845,94 @@ export function TabSettings({
                     })}
                     <button type="button" onClick={()=>setCh([...ch,{ from: nextMonth(), out: !last.out }])} style={{background:'none',border:'none',padding:'8px 0 0',fontSize:'12px',fontWeight:800,color:BRASS,cursor:'pointer',fontFamily:'inherit'}}>{last.out ? '+ Opted back in from a month' : '+ Opted out again from a month'}</button>
                   </div>}
+                </div>);
+            })()}
+            {/* Student loan: the plan (and any postgraduate loan) being
+                repaid, with a timeline of when it started, changed or was
+                paid off. Worked out on each month's pay, like NI. */}
+            {(()=>{
+              const ch = Array.isArray(settings.studentLoan) ? settings.studentLoan : [];
+              const now = slPlanOn(settings, curMonth);
+              const on = hasStudentLoan(now);
+              const setCh = next => { const { studentLoan, ...rest } = settings; saveSett(next.length ? { ...rest, studentLoan:next } : rest); };
+              const sorted = [...ch].map((c,i)=>({...c,i})).sort((a,b)=>monthOrdinal(a.from)-monthOrdinal(b.from));
+              const last = sorted[sorted.length-1];
+              const months = [...generateFYPeriods(CURRENT_FY_YEAR-1), ...PAY_PERIODS, ...generateFYPeriods(CURRENT_FY_YEAR+1)];
+              const short = m => `${m.slice(0,3)} ${m.split(' ')[1]}`;
+              // The first pick covers the whole of this pay year (it's
+              // usually been taken all year); later picks change things
+              // from this pay month on.
+              const pick = (plan, pg) => {
+                const next = { plan, pg };
+                if (!ch.length) { if (hasStudentLoan(next)) setCh([{ from: PAY_PERIODS[0].month, ...next }]); return; }
+                const rest = ch.filter(c=>c.from!==curMonth);
+                const before = slPlanOn({ studentLoan:rest }, curMonth);
+                setCh(before.plan===plan && before.pg===pg ? rest : [...rest, { from: curMonth, ...next }]);
+              };
+              const t = thresholdsFor(payDateOf({ month: curMonth }));
+              const g0 = n => '£'+n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+              const desc = [now.plan!=='none' && `9% of pay over ${g0(monthlyThreshold(t[now.plan]))}`, now.pg && `6% over ${g0(monthlyThreshold(t.pg))}`].filter(Boolean).join(' and ');
+              const VIOLET = '#6d28d9';
+              const chip = (active) => ({ border:`1.5px solid ${active?VIOLET:'var(--border)'}`, background:active?VIOLET:'var(--surface)', color:active?'#fff':'var(--muted)', borderRadius:'999px', padding: compact||!isWide ? '6px 11px' : '7px 13px', fontFamily:'inherit', fontWeight:800, fontSize:'13px', cursor:'pointer' });
+              const narrow = compact || !isWide;
+              return (
+                <div style={{background:'color-mix(in srgb, #6d28d9 9%, var(--surface))',border:`1.5px solid ${VIOLET}`,borderRadius:'14px',padding:'14px',margin:'0 0 14px',boxShadow:'0 2px 10px rgba(109,40,217,0.12)'}}>
+                  <div style={{display:'flex',alignItems:'center',gap:'12px'}}>
+                    <div style={{background:'var(--surface)',padding:'8px',borderRadius:'11px',display:'flex',flexShrink:0}}>
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={VIOLET} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>
+                    </div>
+                    <div style={{minWidth:0,flex:1}}>
+                      <div style={{fontSize:'10px',fontWeight:900,color:VIOLET,textTransform:'uppercase',letterSpacing:'0.08em',marginBottom:'2px'}}>Student loan</div>
+                      <div style={{fontSize:'14.5px',fontWeight:900,color:'var(--ink)'}}>{on ? slPlanLabel(now) : 'No student loan'}</div>
+                      <div style={{fontSize:'12px',fontWeight:600,color:'var(--muted)',marginTop:'2px',lineHeight:1.4}}>{on ? `${desc[0].toUpperCase()+desc.slice(1)} a month, taken off each payslip` : 'Pick your plan if your payslip has a student loan line'}</div>
+                    </div>
+                  </div>
+                  <div role="radiogroup" aria-label="Student loan plan" style={{display:'flex',flexWrap:'wrap',gap:'6px',marginTop:'12px'}}>
+                    {[['none','None'], ...SL_PLANS.map(p=>[p, narrow ? p : (p==='4' ? 'Plan 4 (Scotland)' : `Plan ${p}`)])].map(([k,l])=>(
+                      <button key={k} type="button" role="radio" aria-checked={now.plan===k} aria-label={k==='none'?'No plan':`Plan ${k}`} onClick={()=>pick(k, now.pg)} style={{...chip(now.plan===k), minWidth: narrow && k!=='none' ? '36px' : undefined}}>{l}</button>
+                    ))}
+                  </div>
+                  <div style={{display:'flex',alignItems:'center',gap:'12px',marginTop:'12px'}}>
+                    <div style={{flex:1,minWidth:0}}>
+                      <div style={{fontSize:'13.5px',fontWeight:900,color:'var(--ink)'}}>Postgraduate loan too</div>
+                      <div style={{fontSize:'11.5px',fontWeight:600,color:'var(--muted)'}}>6% of pay over {g0(monthlyThreshold(t.pg))} a month, on top of any plan</div>
+                    </div>
+                    <button type="button" role="switch" aria-checked={now.pg} aria-label="Postgraduate loan too" onClick={()=>pick(now.plan, !now.pg)}
+                      style={{flex:'0 0 auto',width:'46px',height:'28px',borderRadius:'14px',border:'none',padding:0,cursor:'pointer',position:'relative',background:now.pg?VIOLET:'#a8b4c4',transition:'background 0.2s'}}>
+                      <span style={{position:'absolute',top:'3px',left:now.pg?'21px':'3px',width:'22px',height:'22px',borderRadius:'50%',background:'#fff',transition:'left 0.2s',boxShadow:'0 1px 3px rgba(0,0,0,0.3)'}}/>
+                    </button>
+                  </div>
+                  {sorted.length>0 && (
+                    <div style={{background:'var(--surface)',borderRadius:'12px',padding:'10px 12px',marginTop:'12px'}}>
+                      <div style={{fontSize:'12px',fontWeight:900,color:'var(--ink)',marginBottom:'2px'}}>Timeline</div>
+                      {sorted.map(c=>{
+                        const opts = months.some(p=>p.month===c.from) ? months : [{ month:c.from }, ...months];
+                        const setC = patch => setCh(ch.map((x,k)=>k===c.i?{...x,...patch}:x));
+                        const live = hasStudentLoan(c);
+                        return (
+                          <div key={c.i} style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:'6px',padding:'7px 0',borderBottom:'1px dashed var(--border)'}}>
+                            <span aria-hidden="true" style={{width:'10px',height:'10px',borderRadius:'50%',flexShrink:0,background:live?VIOLET:'transparent',border:`2px solid ${VIOLET}`}}/>
+                            <span style={{fontSize:'12px',fontWeight:800,color:'var(--muted)'}}>From</span>
+                            <select aria-label="From pay month" value={c.from} onChange={e=>setC({from:e.target.value})} style={{...S.inp,flex:'0 1 auto',width:'auto',minWidth:0,background:'var(--surface-2)',padding:'6px 8px',fontSize:'14px'}}>
+                              {opts.map(p=><option key={p.month} value={p.month}>{short(p.month)} pay</option>)}
+                            </select>
+                            <select aria-label="Plan from then" value={c.plan} onChange={e=>setC({plan:e.target.value})} style={{...S.inp,flex:'0 1 auto',width:'auto',minWidth:0,background:'var(--surface-2)',padding:'6px 8px',fontSize:'14px'}}>
+                              <option value="none">{c.pg ? 'No plan' : 'Paid off'}</option>
+                              {SL_PLANS.map(p=><option key={p} value={p}>Plan {p}</option>)}
+                            </select>
+                            <button type="button" aria-pressed={!!c.pg} onClick={()=>setC({pg:!c.pg})} style={{...chip(!!c.pg), padding:'5px 10px', fontSize:'12px'}}>{c.pg ? '✓ Postgrad' : '+ Postgrad'}</button>
+                            <button type="button" aria-label="Remove" onClick={()=>setCh(ch.filter((_,k)=>k!==c.i))} style={{background:'none',border:'none',padding:'6px',cursor:'pointer',display:'flex',marginLeft:'auto'}}><Ico n="x" s={14} c="var(--quiet)"/></button>
+                          </div>);
+                      })}
+                      <button type="button" onClick={()=>{ const li = months.findIndex(p=>p.month===last.from); const from = months[Math.min(months.length-1, Math.max(li+1, months.findIndex(p=>p.month===curMonth)))].month; setCh([...ch, hasStudentLoan(last) ? { from, plan:'none', pg:false } : { from, plan:'2', pg:false }]); }}
+                        style={{marginTop:'8px',background:'none',border:`1.5px dashed ${VIOLET}`,color:VIOLET,borderRadius:'999px',padding:'5px 12px',fontFamily:'inherit',fontWeight:800,fontSize:'12.5px',cursor:'pointer'}}>+ Add a change</button>
+                      <div aria-hidden="true" style={{display:'grid',gridTemplateColumns:'repeat(12,minmax(0,1fr))',gap:'3px',marginTop:'12px'}}>
+                        {PAY_PERIODS.map(p=><span key={p.month} style={{fontSize:'9.5px',fontWeight:800,color:'var(--quiet)',textAlign:'center'}}>{p.month.slice(0,narrow?1:3)}</span>)}
+                        {PAY_PERIODS.map(p=><span key={'b'+p.month} style={{height:'9px',borderRadius:'3px',background:hasStudentLoan(slPlanOn(settings,p.month))?VIOLET:'var(--border)'}}/>)}
+                      </div>
+                      <div style={{fontSize:'11px',fontWeight:600,color:'var(--quiet)',marginTop:'6px'}}>This tax year: {PAY_PERIODS.filter(p=>hasStudentLoan(slPlanOn(settings,p.month))).length} of 12 paydays have a student loan deduction.</div>
+                    </div>
+                  )}
                 </div>);
             })()}
             {list.length>0&&<div style={{display:'grid',gridTemplateColumns:isWide&&!compact?'repeat(2,minmax(0,1fr))':'minmax(0,1fr)',gap:'8px',alignItems:'start'}}>
